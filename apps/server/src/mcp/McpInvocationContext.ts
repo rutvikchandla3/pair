@@ -268,6 +268,10 @@ export const hiddenWithoutTeamImages = (): boolean => {
   return scope?.teamImages !== false;
 };
 
+/** `hiddenFromOutsideClients`, and hidden on a server without team images. */
+export const hiddenFromOutsideClientsWithoutTeamImages = (): boolean =>
+  hiddenFromOutsideClients() && hiddenWithoutTeamImages();
+
 /**
  * `McpSchema.EnabledWhen` for the bot tools: hidden from every other caller. The scope carries
  * the decision, so this is one lookup rather than a re-derivation.

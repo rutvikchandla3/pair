@@ -5,8 +5,9 @@ import { snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
 import type { SpaceViewer } from "@t3tools/client-runtime/spaces";
 import { EnvironmentId, type InboxItem } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
+import { LegendList } from "@legendapp/list/react-native";
 import { useState } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -17,6 +18,7 @@ import { Chip } from "../../components/ui/Chip";
 import * as Dialog from "../../components/ui/Dialog";
 import { Menu } from "../../components/ui/Menu";
 import { Toast } from "../../components/ui/Toast";
+import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useNowMinuteMs } from "../../lib/clock";
 import { relativeTime } from "../../lib/time";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -195,7 +197,9 @@ export function InboxScreen(props: StaticScreenProps<Params>) {
           </>
         }
       />
-      <FlatList
+      <LegendList
+        renderScrollComponent={NativeScrollView}
+        extraData={{ showSnoozed, viewer, snoozePresets, nowMs }}
         data={rows}
         keyExtractor={(row) => row.key}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24, flexGrow: 1 }}

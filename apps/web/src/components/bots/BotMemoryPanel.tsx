@@ -7,7 +7,7 @@ import {
   type BotsSnapshot,
   type EnvironmentId,
 } from "@t3tools/contracts";
-import { AlertTriangleIcon, SparklesIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, BrainIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { botsEnvironment } from "../../state/bots";
@@ -147,7 +147,7 @@ export function BotMemoryPanel(props: {
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-3.5 py-2.5">
-        <SparklesIcon className="size-4 shrink-0" />
+        <BrainIcon className="size-4 shrink-0" />
         <span className="min-w-0 flex-1 font-medium text-sm">Memory</span>
         <span className="text-muted-foreground text-xs">
           {busy ? "Saving…" : saved ? "Saved" : ""}

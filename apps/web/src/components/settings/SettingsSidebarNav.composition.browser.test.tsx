@@ -77,8 +77,10 @@ it("moves Tab through every settings section", async () => {
   await using _screen = await renderNav();
   await userEvent.click(page.getByRole("combobox", { name: "Search settings" }));
 
+  // Team and Cloud show only once a team or cloud environment exists; this render has neither.
   const sections = settingsNavGroups(false)
     .flatMap((group) => group.paths)
+    .filter((to) => to !== "/settings/team" && to !== "/settings/cloud")
     .map((to) => SETTINGS_SECTION_LABELS[to]);
   const tabbed: string[] = [];
   for (let step = 0; step < sections.length; step += 1) {

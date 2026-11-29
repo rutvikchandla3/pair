@@ -1,3 +1,4 @@
+/* oxlint-disable t3code/workspace-host-boundary -- server-scoped: test double for the Grok CLI subprocess, which runs on the server's own machine */
 // Grok's model and effort wire contract (grok 1.0.41): per-model efforts on `models`, a
 // `thought_level` option `reasoning_effort`, and `config_option_update` after set_model.
 // T3_GROK_MOCK_PROTOCOL picks the protocol (default 1); T3_GROK_MOCK_REJECT_EFFORT names
