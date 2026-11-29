@@ -134,17 +134,21 @@ const serveTunnel = (
         ),
         Layer.provide(
           Layer.mock(EnvironmentAuth.EnvironmentAuth, {
-            authenticateWebSocketUpgrade: (request) =>
-              Effect.succeed({
+            authenticateWebSocketUpgrade: (request) => {
+              const scopes = request.url.includes("wsTicket=reader")
+                ? [AuthOrchestrationReadScope]
+                : request.url.includes("wsTicket=member")
+                  ? [AuthOrchestrationReadScope, AuthTerminalOperateScope]
+                  : [AuthOrchestrationReadScope, AuthTerminalOperateScope, AuthAccessWriteScope];
+              return Effect.succeed({
                 sessionId: AuthSessionId.make("tunnel-test"),
                 subject: "tunnel-test",
+                memberId: MemberId.make("member-owner"),
                 method: "bearer-access-token",
-                scopes: request.url.includes("wsTicket=reader")
-                  ? [AuthOrchestrationReadScope]
-                  : request.url.includes("wsTicket=member")
-                    ? [AuthOrchestrationReadScope, AuthTerminalOperateScope]
-                    : [AuthOrchestrationReadScope, AuthTerminalOperateScope, AuthAccessWriteScope],
-              }),
+                scopes,
+                storedScopes: scopes,
+              });
+            },
           }),
         ),
       ),

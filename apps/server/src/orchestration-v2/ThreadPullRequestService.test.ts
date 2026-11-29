@@ -1285,7 +1285,11 @@ describe("ThreadPullRequestServiceV2 reads", () => {
           ["feature/shared", ...older.slice(0, 60).map((thread) => thread.branch)].toSorted(),
         );
         expect(lookups.every((lookup) => lookup.cwd === project.workspaceRoot)).toBe(true);
-      }).pipe(Effect.provide(dependencies));
+      }).pipe(
+        Effect.provide(
+          WorkspaceHostTesting.layerFromContext.pipe(Layer.provideMerge(dependencies)),
+        ),
+      );
     }),
   );
 

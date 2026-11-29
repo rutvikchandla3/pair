@@ -77,6 +77,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("GitWorkflowServi
               execute: (input) => Effect.die(`spawned Git in ${input.cwd}`),
             }),
           ),
+          Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-removed-wt-" })),
+          Layer.provide(WorkspaceHostTesting.layerFromContext),
         ),
       ),
     ),

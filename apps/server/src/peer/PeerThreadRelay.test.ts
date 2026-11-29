@@ -249,17 +249,19 @@ it.effect("serves a link only the threads its member may open", () =>
           } as never),
           Layer.mock(ProjectionStore.ProjectionStoreV2)({
             getMemberStatesForThreads: () => Effect.succeed(new Map()),
-            listFollowedThreadIds: Effect.succeed(new Set()),
+            listFollowedThreadIds: () => Effect.succeed(new Set<ThreadId>()),
           }),
         ),
       );
       const a = yield* makeLaptop;
       yield* linkTo(a.links, b);
       const hidden = { ...input, threadId: boxThread };
-      const refusedAs = <E>(effect: Effect.Effect<unknown, E>) =>
+      const refusedAs = (effect: Effect.Effect<unknown, PeerLinkThreadReadError>) =>
         effect.pipe(
-          Effect.flip,
-          Effect.map((error) => (error as PeerLinkThreadReadError).reason),
+          Effect.match({
+            onFailure: (error) => error.reason,
+            onSuccess: () => "succeeded",
+          }),
         );
 
       expect(yield* refusedAs(a.relay.historyPage({ ...hidden, cursor: "cursor-1" }))).toBe(

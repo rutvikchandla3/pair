@@ -358,7 +358,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           expect(launch.extendEnv).toBe(false);
         }
         for (const launch of h.launches) expect(launch.credentialKeys).toEqual([]);
-        expect(nativeLaunches.map((launch) => launch.gitAuthorEmail)).toEqual([
+        expect(agentLaunches.map((launch) => launch.gitAuthorEmail)).toEqual([
           undefined,
           undefined,
         ]);
@@ -490,7 +490,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       yield* runtime.ensureThread({ threadId, modelSelection, runtimePolicy });
       expect(
         h.launches
-          .filter((launch) => launch.harnessPath !== undefined)
+          .filter((launch) => launch.tempDirectory !== undefined)
           .map((launch) => launch.gitAuthorEmail),
       ).toEqual(["bob@example.com"]);
     }).pipe(Effect.scoped),

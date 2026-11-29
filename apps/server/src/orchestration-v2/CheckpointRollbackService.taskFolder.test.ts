@@ -25,6 +25,7 @@ import * as Path from "effect/Path";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
+import * as WorkspaceCheckouts from "../project/WorkspaceCheckouts.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -37,6 +38,7 @@ import {
   type TaskFoldersTestState,
 } from "../workspace/TaskFolders.testkit.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
+import * as WorkspaceHostTesting from "../workspaceHost/WorkspaceHostTesting.ts";
 import * as CheckpointCaptureService from "./CheckpointCaptureService.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as CheckpointService from "./CheckpointService.ts";
@@ -90,8 +92,10 @@ const layerFor = (state: State, options: Options) => {
   );
   const layerGit = GitVcsDriver.layer.pipe(
     Layer.provideMerge(layerConfig),
+    Layer.provideMerge(WorkspaceHostTesting.layerFromContext),
     Layer.provideMerge(layerNode),
   );
+  const layerHosts = WorkspaceHostTesting.layerFromContext.pipe(Layer.provide(layerNode));
   const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(Layer.provide(layerGit));
   const layerProjections = ProjectionStore.layer.pipe(
     Layer.provideMerge(SqlitePersistence.layerMemory),
@@ -101,7 +105,15 @@ const layerFor = (state: State, options: Options) => {
   });
   const layerCheckpointStore = CheckpointStore.layer.pipe(
     Layer.provide(
-      VcsDriverRegistry.layer.pipe(Layer.provide(VcsProcess.layer.pipe(Layer.provide(layerNode)))),
+      VcsDriverRegistry.layer.pipe(
+        Layer.provide(
+          VcsProcess.layer.pipe(
+            Layer.provide(WorkspaceHostTesting.layerFromContext),
+            Layer.provide(layerNode),
+          ),
+        ),
+        Layer.provide(WorkspaceHostTesting.layerFromContext),
+      ),
     ),
     Layer.provide(layerNode),
   );
@@ -110,6 +122,7 @@ const layerFor = (state: State, options: Options) => {
       Layer.mergeAll(
         IdAllocator.layer,
         layerNode,
+        layerHosts,
         layerCheckpointStore,
         WorkspaceFolders.layer.pipe(
           Layer.provide(Layer.mergeAll(layerProjects, layerTaskFolders, layerNode)),
@@ -173,6 +186,8 @@ const layerFor = (state: State, options: Options) => {
           layerTaskFolders,
           layerConfig,
           layerNode,
+          layerHosts,
+          Layer.mock(WorkspaceCheckouts.WorkspaceCheckouts)({ writeGuidance: () => Effect.void }),
           ServerSettings.layerTest(),
           ThreadCommandExecutor.layer,
           Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({

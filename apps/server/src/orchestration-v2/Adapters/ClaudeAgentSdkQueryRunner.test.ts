@@ -1014,6 +1014,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
       const session = yield* openFakeCli(cli).pipe(
         Effect.provide(
           layerQueryRunner.pipe(
+            Layer.provide(WorkspaceHostTesting.layerFromContext),
             Layer.provide(countingSpawner),
             Layer.provide(PortScanner.layerTest),
             Layer.provide(

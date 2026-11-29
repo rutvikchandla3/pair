@@ -734,6 +734,7 @@ describe("ProviderAuthService", () => {
           instanceId,
           text: "/logout",
           hasAttachments: false,
+          sentByPerson: true,
           ...(row.actor === undefined ? {} : { actorId: row.actor }),
         }),
       );
@@ -767,6 +768,7 @@ describe("ProviderAuthService", () => {
           instanceId: unsupportedInstanceId,
           text: "/logout",
           hasAttachments: false,
+          sentByPerson: true,
           actorId,
         });
       assert.strictEqual(

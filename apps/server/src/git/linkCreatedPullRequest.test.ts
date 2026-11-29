@@ -167,7 +167,6 @@ describe("linkCreatedPullRequest", () => {
       const { commands, dispatch } = yield* recordingDispatch();
       yield* linkCreatedPullRequest({
         threadId: THREAD_ID,
-        cwd: project.workspaceRoot,
         result: prResult({
           status: "created",
           number: 42,

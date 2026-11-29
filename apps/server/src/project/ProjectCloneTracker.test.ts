@@ -344,7 +344,7 @@ describe("ProjectCloneTracker", () => {
                 }),
               )
             : Effect.succeed({
-                cwd: input.destinationPath,
+                cwd: input.destinationPath ?? "",
                 remoteUrl: input.remoteUrl ?? "",
                 repository: null,
               }),

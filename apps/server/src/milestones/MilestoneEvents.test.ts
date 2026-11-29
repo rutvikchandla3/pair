@@ -1,4 +1,4 @@
-import { NodeHttpServer } from "@effect/platform-node";
+import { NodeHttpServer, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
@@ -29,6 +29,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
+import * as ServerConfig from "../config.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
@@ -175,6 +176,7 @@ const serveWith = Effect.fnUntraced(function* (settings: { readonly workflowsEna
       ),
       Layer.provide(
         Layer.mock(McpSessionRegistry.McpSessionRegistry)({
+          endpoint: "http://localhost/mcp",
           resolve: (presented) =>
             Effect.succeed(scopes[presented] as McpInvocationContext.McpThreadInvocationScope),
         }),
@@ -291,6 +293,9 @@ const layerTest = Layer.mergeAll(
   MilestoneHub.layer,
   NodeHttpServer.layerTest,
   Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+).pipe(
+  Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-milestone-events-" })),
+  Layer.provideMerge(NodeServices.layer),
 );
 
 it.effect("advertises the extension and lists each milestone type to outside clients only", () =>

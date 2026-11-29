@@ -1924,6 +1924,7 @@ it.effect("names the missing base branch when a worktree cannot be created from 
         Layer.provide(
           ServerConfig.layerTest(process.cwd(), { prefix: "launch-missing-base-git-" }),
         ),
+        Layer.provideMerge(WorkspaceHostTesting.layerFromContext),
         Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     ),
@@ -3150,6 +3151,7 @@ it.live("launches into a task folder and leaves nothing behind when its setup is
   const state: TaskFoldersTestState = { workspaceRoot: "/unset", trackedFolders: [], thread: null };
   const layerGit = GitVcsDriver.layer.pipe(
     Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-launch-folders-" })),
+    Layer.provideMerge(WorkspaceHostTesting.layerFromContext),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -3956,6 +3958,7 @@ it.effect("refuses a new worktree whose explicit branch already exists", () =>
     Effect.provide(
       GitVcsDriver.layer.pipe(
         Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "launch-branch-exists-" })),
+        Layer.provideMerge(WorkspaceHostTesting.layerFromContext),
         Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     ),

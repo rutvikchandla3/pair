@@ -1234,12 +1234,21 @@ it.layer(layerProjectionStoreTest)("CheckpointCaptureServiceV2", (it) => {
       const labels = new Map<string, string>([[repositoryRootScopeId, "root"]]);
       const committed = yield* Ref.make<ReadonlyArray<OrchestrationV2DomainEvent>>([]);
       const layerNode = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
-      const layerVcsProcess = VcsProcess.layer.pipe(Layer.provide(layerNode));
+      const layerVcsProcess = VcsProcess.layer.pipe(
+        Layer.provide(WorkspaceHostTesting.layerFromContext),
+        Layer.provide(layerNode),
+      );
       const layerCheckpointStore = CheckpointStore.layer.pipe(
-        Layer.provide(VcsDriverRegistry.layer.pipe(Layer.provide(layerVcsProcess))),
+        Layer.provide(
+          VcsDriverRegistry.layer.pipe(
+            Layer.provide(layerVcsProcess),
+            Layer.provide(WorkspaceHostTesting.layerFromContext),
+          ),
+        ),
         Layer.provide(layerNode),
       );
       const layerCheckpointService = CheckpointService.layer.pipe(
+        Layer.provide(WorkspaceHostTesting.layerFromContext),
         Layer.provide(
           Layer.mergeAll(
             IdAllocator.layer,

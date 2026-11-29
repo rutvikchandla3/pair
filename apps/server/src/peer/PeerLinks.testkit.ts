@@ -62,16 +62,16 @@ export const descriptorOf = (
   },
 });
 
-interface ServeOptions<RouteError = never> {
+interface ServeOptions<RouteError = never, RouteContext = never> {
   /** Started cloud-only, as Pair Cloud is. */
   readonly cloudOnly?: boolean;
   /** Its home directory, for tests that read the files it stores. Default: a new one. */
   readonly home?: string;
   /** HTTP routes it serves beside `/mcp`, such as attachment uploads. */
-  readonly routes?: Layer.Layer<never, RouteError, HttpRouter.HttpRouter>;
+  readonly routes?: Layer.Layer<never, RouteError, HttpRouter.HttpRouter | RouteContext>;
 }
 
-const layerConfig = (prefix: string, options: ServeOptions<unknown> | undefined) =>
+const layerConfig = (prefix: string, options: ServeOptions<unknown, unknown> | undefined) =>
   Layer.effect(
     ServerConfig.ServerConfig,
     Effect.gen(function* () {
@@ -81,7 +81,7 @@ const layerConfig = (prefix: string, options: ServeOptions<unknown> | undefined)
   ).pipe(Layer.provide(ServerConfig.layerTest(process.cwd(), options?.home ?? { prefix })));
 
 /** An environment's own sessions and pairing links, on a database and secret store of its own. */
-export const layerEnvironmentAuth = (prefix: string, options?: ServeOptions<unknown>) =>
+export const layerEnvironmentAuth = (prefix: string, options?: ServeOptions<unknown, unknown>) =>
   EnvironmentAuth.layer.pipe(
     Layer.provide(ManagedPolicy.layerTest()),
     Layer.provideMerge(ServerSettings.layerTest({ linkedEnvironmentsEnabled: true })),
@@ -99,10 +99,10 @@ export const layerEnvironmentAuth = (prefix: string, options?: ServeOptions<unkn
  * socket. The descriptor can be swapped, as when its address comes to answer
  * as another environment, and every bearer it receives is recorded.
  */
-export const servePeer = <E, R, RouteError = never>(
+export const servePeer = <E, R, RouteError = never, RouteContext = never>(
   initial: ExecutionEnvironmentDescriptor,
   tools: Layer.Layer<never, E, R>,
-  options?: ServeOptions<RouteError>,
+  options?: ServeOptions<RouteError, RouteContext>,
 ) =>
   Effect.gen(function* () {
     const descriptor = yield* Ref.make(initial);

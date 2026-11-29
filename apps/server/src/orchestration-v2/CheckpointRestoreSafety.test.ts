@@ -233,6 +233,7 @@ it.effect(
       const isolated = yield* isCheckpointRestoreIsolated(
         { id: ThreadId.make("restore-local"), worktreePath },
         { cwd: worktreePath },
+        null,
         {
           hosts,
           path,
@@ -271,6 +272,7 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const hosts = yield* WorkspaceHosts.WorkspaceHosts;
     const parent = yield* fileSystem.realPath(
       yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-v2-restore-task-folder-" }),
     );
@@ -301,7 +303,7 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
           })),
         },
         {
-          fileSystem,
+          hosts,
           path,
           projections: {
             getShellSnapshot: () => Effect.succeed({ threads: [other], archivedThreads: [] }),
@@ -314,7 +316,7 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
 
     assert.isTrue(yield* isolated([]));
     assert.isFalse(yield* isolated([path.join(named, "web")]));
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  }).pipe(Effect.scoped, Effect.provide(layerHosts)),
 );
 
 it.effect.each([
@@ -399,6 +401,7 @@ it.effect.each([
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const worktreePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-restore-child-" });
+    const hosts = yield* WorkspaceHosts.WorkspaceHosts;
     const parentId = ThreadId.make("restore-parent");
     const childId = ThreadId.make("restore-child");
     const ancestorId = ThreadId.make("restore-ancestor");
@@ -516,8 +519,8 @@ it.effect.each([
       { id: parentId, worktreePath },
       { cwd: worktreePath },
       null,
-      { fileSystem, path, projections: projections as never, projects: {} as never },
+      { hosts, path, projections: projections as never, projects: {} as never },
     );
     assert.equal(result, isolated);
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  }).pipe(Effect.scoped, Effect.provide(layerHosts)),
 );

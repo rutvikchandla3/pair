@@ -3,16 +3,16 @@ import { describe, expect, it } from "@effect/vitest";
 import type { ThreadViewer } from "../orchestration-v2/MemberThreadView.ts";
 import { mayReadRun } from "./runReach.ts";
 
+type Detail = Parameters<typeof mayReadRun>[2];
+
 const viewer = (open: ReadonlySet<string>) =>
   ({
     memberId: "member-grace",
     access: { allowsThreadId: (threadId: string) => open.has(threadId) },
   }) as unknown as ThreadViewer;
 
-const step = (threadId: string | null, environmentId: string | null = null) => ({
-  threadId,
-  environmentId,
-});
+const step = (threadId: string | null, environmentId: string | null = null) =>
+  ({ threadId, environmentId }) as unknown as Detail["steps"][number];
 
 describe("mayReadRun", () => {
   it("shows a member a run only through threads they can open, and an admin every run", () => {

@@ -2634,15 +2634,18 @@ it.layer(
           const spawnedShells: string[] = [];
           const manager = yield* TerminalManager.makeWithOptions({
             logsDir: path.join(baseDir, "logs"),
-            ptyAdapter: {
+            cloudOnly: false,
+            shellResolver: () => "/bin/sh",
+            env: { ...process.env, T3CODE_TERMINAL_SHELL: shell, PATH: searchPath },
+          }).pipe(
+            Effect.provide(WorkspaceHostTesting.layerFromContext),
+            Effect.provideService(PtyAdapter.PtyAdapter, {
               spawn: (input) => {
                 spawnedShells.push(input.shell);
                 return ptyAdapter.spawn(input);
               },
-            },
-            shellResolver: () => "/bin/sh",
-            env: { ...process.env, T3CODE_TERMINAL_SHELL: shell, PATH: searchPath },
-          });
+            }),
+          );
           const snapshot = yield* manager.open(openInput({ cwd: cwd ?? baseDir }));
           expect(spawnedShells).toEqual([expectedShell]);
           expect(snapshot.status).toBe("running");

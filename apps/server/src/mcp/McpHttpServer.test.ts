@@ -1947,10 +1947,12 @@ it.effect("offers agent feedback tools only while the setting is on, to every cl
         ),
       ).pipe(
         Layer.provide(Layer.succeedContext(settingsContext)),
+        Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-feedback-test-" })),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
         Layer.provide(Layer.mock(Feedback.FeedbackService)({})),
         Layer.provide(
           Layer.mock(McpSessionRegistry.McpSessionRegistry)({
+            endpoint: "http://localhost/mcp",
             resolve: (token) => Effect.succeed(token === "agentToken" ? agentScope : undefined),
           }),
         ),

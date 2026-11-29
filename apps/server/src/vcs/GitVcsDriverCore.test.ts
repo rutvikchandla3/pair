@@ -1934,6 +1934,7 @@ it.effect.each(["a T3 branch creation", "an external worktree addition"] as cons
           }),
         );
         const driver = yield* makeGitVcsDriverCore().pipe(
+          Effect.provide(WorkspaceHostTesting.layerFromContext),
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, coordinatingSpawner),
         );
         const cwd = yield* makeTmpDir();
@@ -2067,6 +2068,7 @@ it.effect("superseded ref snapshots of one repository do not evict another's", (
         }),
       );
       const driver = yield* makeGitVcsDriverCore().pipe(
+        Effect.provide(WorkspaceHostTesting.layerFromContext),
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, countingSpawner),
       );
       const busyRepo = yield* makeTmpDir();

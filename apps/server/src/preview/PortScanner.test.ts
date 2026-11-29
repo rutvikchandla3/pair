@@ -904,6 +904,7 @@ effectIt.effect.each(["linux", "darwin"] as const)(
     };
     const missing = FileSystem.makeNoop({});
     const layer = layerScanner.pipe(
+      Layer.provide(WorkspaceHostTesting.layerFromContext),
       Layer.provide(
         Layer.mergeAll(
           FileSystem.layerNoop({

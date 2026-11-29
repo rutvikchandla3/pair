@@ -202,6 +202,7 @@ it.effect.each([
               Layer.mergeAll(
                 IdAllocator.layer,
                 NodeCrypto.layer,
+                layerNoTrackedFolders,
                 Layer.mock(CheckpointStore.CheckpointStore)({
                   isGitRepository: serverGit,
                   captureCheckpoint: serverGit,
@@ -257,6 +258,7 @@ it.effect("a second snapshot of a sandbox checkout moves its ref to the newer tr
             Layer.mergeAll(
               IdAllocator.layer,
               NodeCrypto.layer,
+              layerNoTrackedFolders,
               Layer.mock(CheckpointStore.CheckpointStore)({}),
             ),
           ),
@@ -330,7 +332,7 @@ it.effect("a lineage step's turn base keeps its files out of the next turn and o
       );
 
       // Revert to turn 1, which was before the Apply, discards the applied file too.
-      yield* checkpoints.restore({ scope, checkpoint: first });
+      yield* checkpoints.restore({ targets: [{ scope, checkpoint: first }], scopes: [scope] });
       assert.equal(yield* fs.readFileString(`${cwd}/applied.txt`), "one\n");
       yield* checkpoints.deleteStaleRefs({ scope, checkpoints: [second] });
       const turnBase = yield* CheckpointService.turnBaseRefForScopeOrdinal({
@@ -354,6 +356,7 @@ it.effect("a lineage step's turn base keeps its files out of the next turn and o
           Layer.provide(
             Layer.mergeAll(
               IdAllocator.layer,
+              layerNoTrackedFolders,
               CheckpointStore.layer.pipe(
                 Layer.provide(
                   VcsDriverRegistry.layer.pipe(
@@ -494,6 +497,7 @@ it.effect(
           Layer.mergeAll(
             IdAllocator.layer,
             NodeServices.layer,
+            WorkspaceHostTesting.layerFromContext,
             Layer.mock(WorkspaceFolders.WorkspaceFolders)({
               forThread: () =>
                 Effect.succeed({
@@ -733,6 +737,7 @@ it.effect("backs off only baseline retries after repeated workspace capture time
       Layer.provide(
         Layer.mergeAll(
           IdAllocator.layer,
+          WorkspaceHostTesting.layerFromContext,
           layerNoTrackedFolders,
           Layer.mock(CheckpointStore.CheckpointStore)({
             isGitRepository: () => Effect.succeed(true),
@@ -740,7 +745,9 @@ it.effect("backs off only baseline retries after repeated workspace capture time
             captureCheckpoint: () =>
               Effect.suspend(() => {
                 attempts++;
-                return healthy ? Effect.void : Effect.fail(nonTimeoutFailure ? failure : timeout);
+                return healthy
+                  ? Effect.succeed("commit:slow-capture")
+                  : Effect.fail(nonTimeoutFailure ? failure : timeout);
               }),
           }),
         ),
@@ -832,6 +839,7 @@ it.effect("skips post-turn captures that waited out another capture's timeout in
       Layer.provide(
         Layer.mergeAll(
           IdAllocator.layer,
+          WorkspaceHostTesting.layerFromContext,
           layerNoTrackedFolders,
           Layer.mock(CheckpointStore.CheckpointStore)({
             isGitRepository: () => Effect.succeed(true),
@@ -844,7 +852,7 @@ it.effect("skips post-turn captures that waited out another capture's timeout in
                 yield* Effect.sleep("30 seconds");
                 const [next = "timeout", ...rest] = yield* Ref.get(script);
                 yield* Ref.set(script, rest);
-                if (next === "ready") return;
+                if (next === "ready") return "commit:shared-folder";
                 return yield* new VcsProcessTimeoutError({
                   operation: "GitVcsDriver.checkpoints.captureCheckpoint",
                   command: "git",
@@ -982,6 +990,7 @@ it.effect("keeps the pre-rewind snapshot of a folder a failed rewind could not p
     Layer.provide(
       Layer.mergeAll(
         IdAllocator.layer,
+        WorkspaceHostTesting.layerFromContext,
         layerNoTrackedFolders,
         Layer.mock(CheckpointStore.CheckpointStore)({
           hasCheckpointRef: (input) =>
@@ -995,6 +1004,7 @@ it.effect("keeps the pre-rewind snapshot of a folder a failed rewind could not p
               captured.push(input.cwd);
               existing.add(input.checkpointRef);
               preRewindRefs.set(input.cwd, input.checkpointRef);
+              return "commit:rewind";
             }),
           // The second folder's rewind fails, and then so does putting the first one back.
           restoreCheckpoint: (input) =>

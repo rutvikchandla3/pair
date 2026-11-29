@@ -132,6 +132,9 @@ import { SandboxWake } from "./sandbox/lifecycle/SandboxWakeService.ts";
 import * as ServerDrain from "./drain/ServerDrain.ts";
 import * as SandboxOverview from "./sandbox/lifecycle/SandboxOverview.ts";
 import * as MachinePorts from "./sandbox/browser/MachinePorts.ts";
+import * as CheckpointMirror from "./sandbox/mirror/CheckpointMirror.ts";
+import * as SandboxBootstrapSource from "./sandbox/lifecycle/SandboxBootstrapSource.ts";
+import * as SandboxRestoreMode from "./sandbox/lifecycle/SandboxRestoreMode.ts";
 import * as ComputeDriverRegistry from "./sandbox/compute/ComputeDriverRegistry.ts";
 import { MachineBrowser } from "./sandbox/browser/MachineBrowser.ts";
 import { RunnerHub } from "./sandbox/runnerHub/RunnerHub.ts";
@@ -1075,8 +1078,10 @@ it.live.each([
             Effect.succeed({
               sessionId: AuthSessionId.make("compression-test"),
               subject,
+              memberId: MemberId.make("member-test"),
               method: "bearer-access-token",
               scopes: [],
+              storedScopes: [],
             }),
         }),
         Layer.mock(SessionStore.SessionStore)({
@@ -1090,6 +1095,17 @@ it.live.each([
         Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
           namedProjectsRoot: process.cwd(),
         }),
+        Layer.mock(SpaceService.SpaceService)({}),
+        Layer.mock(InboxService.InboxService)({}),
+        Layer.mock(BotService.BotService)({}),
+        Layer.mock(BranchLineageService.BranchLineageService)({}),
+        Layer.mock(BranchOffService.BranchOffService)({}),
+        Layer.mock(TeamClaudeKey.TeamClaudeKey)({}),
+        Layer.mock(CheckpointMirror.CheckpointMirror)({ gitDir: () => process.cwd() }),
+        Layer.mock(ComputeDriverRegistry.ComputeDriverRegistry)({}),
+        Layer.mock(RunnerHub)({}),
+        Layer.mock(SandboxBootstrapSource.SandboxBootstrapSource)({}),
+        Layer.mock(SandboxRestoreMode.SandboxRestoreMode)({}),
         Layer.mock(ScratchThreadPromotion.ScratchThreadPromotion)({}),
         Layer.mock(ProviderRegistry.ProviderRegistry)({}),
         Layer.mock(UsageLimitSources.UsageLimitSources)({}),
@@ -2625,7 +2641,7 @@ it.effect.each([
           listShells: () => Effect.succeed([project]),
         } as unknown as ProjectStore.ProjectStoreV2["Service"]),
         Effect.provideService(ProjectService.ProjectService, {
-          enrichShells: (shells) =>
+          enrichShells: (shells: ReadonlyArray<{ readonly workspaceRoot: string }>) =>
             Effect.succeed({
               projects: shells.map((shell) => ({ ...shell, repositoryIdentity: identity })),
               resolvedRepositoryIdentityRoots: shells.map((shell) => shell.workspaceRoot),
@@ -3197,8 +3213,10 @@ const makeWorkflowClient = Effect.fn("test.makeWorkflowClient")(function* (
         {
           sessionId: AuthSessionId.make("workflow-test"),
           subject: "workflow-test",
+          memberId: MemberId.make("member-test"),
           method: "browser-session-cookie",
           scopes: [...scopes],
+          storedScopes: [...scopes],
         },
         {},
         yield* ServerBrowser.ServerBrowser,
@@ -3211,6 +3229,13 @@ const makeWorkflowClient = Effect.fn("test.makeWorkflowClient")(function* (
 const layerWorkflowRpcTest = Layer.mergeAll(
   Layer.fresh(layerConfigSources),
   Layer.mock(PreviewAutomationBroker.PreviewAutomationBroker)({}),
+  Layer.mock(SpaceService.SpaceService)({}),
+  Layer.mock(InboxService.InboxService)({}),
+  Layer.mock(BotService.BotService)({}),
+  Layer.mock(BranchLineageService.BranchLineageService)({}),
+  Layer.mock(BranchOffService.BranchOffService)({}),
+  Layer.mock(TeamClaudeKey.TeamClaudeKey)({}),
+  RpcThreadAccessGuard.passThrough,
   Layer.mock(ServerBrowser.ServerBrowser)({}),
 );
 
