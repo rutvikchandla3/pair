@@ -9,6 +9,7 @@ import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildNoteMergePrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
@@ -167,11 +168,23 @@ export function fromRunner(name: string, run: Runner): ProviderTextGeneration {
     });
   });
 
+  const generateNoteMerge: ProviderTextGeneration["generateNoteMerge"] = Effect.fn(
+    `${name}.generateNoteMerge`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateNoteMerge",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      ...buildNoteMergePrompt({ notes: input.notes }),
+    });
+  });
+
   return {
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
     generateThreadTitle,
     generateReviewGuide,
+    generateNoteMerge,
   } satisfies ProviderTextGeneration;
 }

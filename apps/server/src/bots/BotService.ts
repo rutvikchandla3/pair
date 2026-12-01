@@ -286,6 +286,14 @@ export class BotService extends Context.Service<
       },
     ) => Effect.Effect<BotNote, BotsError>;
     readonly citeNote: (noteId: BotNoteId) => Effect.Effect<BotNote, BotsError>;
+    /** The merge pass: one merged note per group, its originals kept as `supersededBy`. */
+    readonly applyNoteMerges: (
+      botId: BotId,
+      merges: ReadonlyArray<{
+        readonly text: string;
+        readonly noteIds: ReadonlyArray<BotNoteId>;
+      }>,
+    ) => Effect.Effect<ReadonlyArray<BotNote>, BotsError>;
   }
 >()("t3/bots/BotService") {}
 
@@ -477,6 +485,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
       citedCount: 0,
       lastCitedAt: null,
       explicit: input.explicit ?? false,
+      supersededBy: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -1370,6 +1379,60 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     },
   );
 
+  const applyNoteMerges: BotService["Service"]["applyNoteMerges"] = Effect.fn(
+    "BotService.applyNoteMerges",
+  )(function* (botId, merges) {
+    return yield* withLock(
+      Effect.gen(function* () {
+        const bot = yield* loadBot(botId);
+        const byId = new Map((yield* db(store.listNotes(bot.id))).map((note) => [note.id, note]));
+        const claimed = new Set<BotNoteId>();
+        const merged: Array<BotNote> = [];
+        for (const merge of merges) {
+          const group = merge.noteIds
+            .map((noteId) => byId.get(noteId))
+            .filter((note): note is BotNote => note !== undefined)
+            .filter((note) => note.supersededBy === null && !claimed.has(note.id));
+          if (group.length < 2) continue;
+          const text = merge.text.trim().slice(0, NOTE_MAX_CHARS);
+          if (text === "") continue;
+          const at = DateTime.formatIso(yield* DateTime.now);
+          const lastCitedAt =
+            group
+              .map((note) => note.lastCitedAt)
+              .filter((value): value is string => value !== null)
+              .sort()
+              .at(-1) ?? null;
+          const note: BotNote = {
+            id: yield* newNoteId(random),
+            botId: bot.id,
+            text: text as BotNote["text"],
+            source: `Merged from ${group.length} notes`,
+            sourceJobId: null,
+            citedCount: group.reduce((sum, entry) => sum + entry.citedCount, 0),
+            lastCitedAt,
+            explicit: group.some((entry) => entry.explicit),
+            supersededBy: null,
+            createdAt: at,
+            updatedAt: at,
+          };
+          yield* db(store.upsertNote(note));
+          for (const entry of group) {
+            claimed.add(entry.id);
+            yield* db(store.upsertNote({ ...entry, supersededBy: note.id }));
+          }
+          yield* appendEvent(bot, {
+            kind: "info",
+            text: `Merged ${group.length} notes: "${text}"`,
+          });
+          merged.push(note);
+        }
+        if (merged.length > 0) yield* touch(bot.ownerId);
+        return merged;
+      }),
+    );
+  });
+
   // Fill the synchronous thread index from the database.
   for (const bot of yield* db(store.listBots())) {
     if (bot.homeThreadId !== null) BotThreads.setHome(bot.homeThreadId, bot.id);
@@ -1421,6 +1484,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     resolveAsk,
     addNote,
     citeNote,
+    applyNoteMerges,
   });
 });
 

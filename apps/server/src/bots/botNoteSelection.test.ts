@@ -13,6 +13,7 @@ const note = (overrides: Partial<BotNote> & Pick<BotNote, "id" | "updatedAt">): 
   citedCount: 0,
   lastCitedAt: null,
   explicit: false,
+  supersededBy: null,
   createdAt: overrides.updatedAt,
   ...overrides,
 });
@@ -76,6 +77,19 @@ describe("selectBriefNotes", () => {
     ];
     const selected = selectBriefNotes({ notes, nowIso: now });
     expect(selected.shown.map((entry) => entry.noteId)).toEqual(["note:cited", "note:plain"]);
+    expect(selected.moreNotes).toBe(0);
+  });
+
+  it("never returns a merged-away note to the brief, and does not list it", () => {
+    const keeper = note({ id: BotNoteId.make("note:keeper"), updatedAt: now });
+    const merged = note({
+      id: BotNoteId.make("note:merged"),
+      updatedAt: now,
+      supersededBy: BotNoteId.make("note:keeper"),
+    });
+    const selected = selectBriefNotes({ notes: [merged, keeper], nowIso: now });
+    expect(selected.shown.map((entry) => entry.noteId)).toEqual(["note:keeper"]);
+    expect(selected.omittedNotes).toEqual([]);
     expect(selected.moreNotes).toBe(0);
   });
 

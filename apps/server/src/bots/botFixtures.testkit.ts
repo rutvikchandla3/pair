@@ -115,6 +115,7 @@ export const heavyBriefInput = (): BriefInput => {
     citedCount: index % 7,
     lastCitedAt: null,
     explicit: false,
+    supersededBy: null,
     createdAt: at(index),
     updatedAt: at(index),
   }));

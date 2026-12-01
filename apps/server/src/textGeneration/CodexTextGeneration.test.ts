@@ -635,6 +635,7 @@ it.effect.each([
             generatePrContent: () => Effect.die("unused"),
             generateBranchName: () => Effect.die("unused"),
             generateReviewGuide: () => Effect.die("unused"),
+            generateNoteMerge: () => Effect.die("unused"),
             generateThreadTitle: (input) =>
               Effect.sync(() => {
                 calls.push(input.modelSelection);
@@ -731,6 +732,7 @@ it.effect.each([
             record(input).pipe(Effect.as({ subject: "Subject", body: "" })),
           generatePrContent: () => Effect.die("unused"),
           generateBranchName: () => Effect.die("unused"),
+          generateNoteMerge: () => Effect.die("unused"),
           generateReviewGuide: (input) =>
             record(input).pipe(
               Effect.andThen(

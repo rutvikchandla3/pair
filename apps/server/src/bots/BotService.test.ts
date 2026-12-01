@@ -325,6 +325,29 @@ it.effect("keeps one note per rule, linking a repeat's Ask to the note it alread
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("merges notes into one and keeps the originals as superseded", () =>
+  Effect.gen(function* () {
+    const bots = yield* BotService.BotService;
+    const bot = yield* createBot(bots);
+    const input = { source: "From Chat", sourceJobId: null };
+    const first = yield* bots.addNote(bot.id, { ...input, text: "Use tabs" });
+    const second = yield* bots.addNote(bot.id, { ...input, text: "Indent with tabs" });
+    const unrelated = yield* bots.addNote(bot.id, { ...input, text: "Unrelated rule" });
+
+    const merged = yield* bots.applyNoteMerges(bot.id, [
+      { text: "Indent with tabs", noteIds: [first.id, second.id] },
+    ]);
+    assert.strictEqual(merged.length, 1);
+    const notes = (yield* bots.snapshotForBot(bot.id)).notes;
+    assert.strictEqual(notes.filter((note) => note.supersededBy === merged[0]!.id).length, 2);
+    assert.strictEqual(notes.find((note) => note.id === unrelated.id)?.supersededBy, null);
+    // The brief drops the merged-away notes; they stay for bot_recall and the Memory panel.
+    const briefIds = (yield* bots.snapshotForBot(bot.id)).briefNoteIds;
+    assert.ok(!briefIds.includes(first.id));
+    assert.ok(!briefIds.includes(second.id));
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("creates a job for the bot without waking the home thread", () =>
   Effect.gen(function* () {
     const bots = yield* BotService.BotService;

@@ -329,6 +329,8 @@ export const BotNote = Schema.Struct({
   lastCitedAt: Schema.NullOr(IsoDateTime).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   /** True when the user asked for it ("remember that", "from now on"); never ages out of the brief. */
   explicit: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** The note that merged this one away, or null. It stays in the Memory panel and `bot_recall`. */
+  supersededBy: Schema.NullOr(BotNoteId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

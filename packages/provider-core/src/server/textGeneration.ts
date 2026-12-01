@@ -97,6 +97,19 @@ export type ReviewGuideGenerationResult = Omit<
   "headSha" | "generatedAt" | "modelSelection"
 >;
 
+export interface NoteMergeGenerationInput {
+  cwd: string;
+  notes: ReadonlyArray<{ readonly noteId: string; readonly text: string }>;
+  modelSelection: ModelSelection;
+}
+
+export interface NoteMergeGenerationResult {
+  readonly merges: ReadonlyArray<{
+    readonly noteIds: ReadonlyArray<string>;
+    readonly text: string;
+  }>;
+}
+
 export interface ProviderTextGeneration {
   readonly generateCommitMessage: (
     input: CommitMessageGenerationInput,
@@ -117,4 +130,8 @@ export interface ProviderTextGeneration {
   readonly generateReviewGuide: (
     input: ReviewGuideGenerationInput,
   ) => Effect.Effect<ReviewGuideGenerationResult, TextGenerationError>;
+
+  readonly generateNoteMerge: (
+    input: NoteMergeGenerationInput,
+  ) => Effect.Effect<NoteMergeGenerationResult, TextGenerationError>;
 }

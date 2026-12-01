@@ -312,6 +312,7 @@ function createTextGeneration(
         title: "Update workflow",
       }),
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
+    generateNoteMerge: () => Effect.succeed({ merges: [] }),
     ...overrides,
   };
 
@@ -361,6 +362,7 @@ function createTextGeneration(
         ),
       ),
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
+    generateNoteMerge: (input) => implementation.generateNoteMerge(input),
   };
 }
 

@@ -173,6 +173,7 @@ import * as BotPictures from "./bots/BotPictures.ts";
 import * as BotService from "./bots/BotService.ts";
 import * as BotStore from "./bots/BotStore.ts";
 import * as BotHome from "./bots/BotHome.ts";
+import * as BotNoteMerge from "./bots/BotNoteMerge.ts";
 import * as BotRotation from "./bots/BotRotation.ts";
 import * as BotCloudSessions from "./bots/BotCloudSessions.ts";
 import * as BotSessions from "./bots/BotSessions.ts";
@@ -1160,6 +1161,13 @@ const layerMakeRoutes = Layer.mergeAll(
           yield* rotation.start();
         }),
       ).pipe(Layer.provide(BotRotation.layer), Layer.provide(ProjectionStoreV2.layer)),
+      // Merges duplicate and superseded notes in the background, at most daily per bot.
+      Layer.effectDiscard(
+        Effect.gen(function* () {
+          const merge = yield* BotNoteMerge.BotNoteMerge;
+          yield* merge.start();
+        }),
+      ).pipe(Layer.provide(BotNoteMerge.layer)),
     ).pipe(
       Layer.provideMerge(
         BotSessions.layer.pipe(

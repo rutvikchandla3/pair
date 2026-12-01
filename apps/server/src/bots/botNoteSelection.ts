@@ -50,7 +50,11 @@ export const selectBriefNotes = (input: {
   const nowMs = Date.parse(input.nowIso);
   const fresh: Array<BotNote> = [];
   const stale: Array<BotNote> = [];
-  for (const note of input.notes) (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+  for (const note of input.notes) {
+    // A merged-away note never returns to the brief; it stays in Memory and `bot_recall`.
+    if (note.supersededBy !== null) continue;
+    (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+  }
 
   const shown: Array<{
     noteId: BotNote["id"];
