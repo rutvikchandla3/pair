@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import * as CodexTextGeneration from "../../apps/server/src/textGeneration/CodexTextGeneration.ts";
 import { conventionalCommitsTextGenerationPolicy } from "../../apps/server/src/textGeneration/TextGenerationPresets.ts";
 import * as ServerConfig from "../../apps/server/src/config.ts";
+import * as WorkspaceHostTesting from "../../apps/server/src/workspaceHost/WorkspaceHostTesting.ts";
 import { gradePrContent, hasConventionalCommitPrefix } from "./grade.ts";
 
 const { values } = NodeUtil.parseArgs({
@@ -120,6 +121,7 @@ await Effect.runPromise(
     const results = [];
     for (const fixture of selectedFixtures) {
       const generation = yield* CodexTextGeneration.makeCodexTextGeneration(
+        ProviderInstanceId.make("codex"),
         decodeSettings({ launchArgs: fixture.launchArgs }),
       );
       for (let sample = 0; sample < 3; sample++) {
@@ -161,9 +163,10 @@ await Effect.runPromise(
     );
   }).pipe(
     Effect.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-pr-eval-state-" }).pipe(
-        Layer.provideMerge(NodeServices.layer),
-      ),
+      Layer.mergeAll(
+        WorkspaceHostTesting.layerFromContext,
+        ServerConfig.layerTest(process.cwd(), { prefix: "t3-pr-eval-state-" }),
+      ).pipe(Layer.provideMerge(NodeServices.layer)),
     ),
     Effect.scoped,
   ),

@@ -1540,7 +1540,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     // oxlint-disable-next-line t3code/no-untranslated-copy -- Pair copy stays English
     title: "Team Claude key",
     to: "/settings/team",
-    searchTerms: ["claude key api key anthropic pays for @pair spaces"],
+    searchTerms: ["claude key anthropic api key pays for @pair spaces"],
     teamOnly: true,
   },
   {

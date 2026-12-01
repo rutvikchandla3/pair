@@ -14,6 +14,7 @@ import * as Schema from "effect/Schema";
 import * as ServerConfig from "../../apps/server/src/config.ts";
 import { makeCodexTextGeneration } from "../../apps/server/src/textGeneration/CodexTextGeneration.ts";
 import { buildTranscriptionPostProcessingPrompt } from "../../apps/server/src/textGeneration/TranscriptionPostProcessing.ts";
+import * as WorkspaceHostTesting from "../../apps/server/src/workspaceHost/WorkspaceHostTesting.ts";
 import { cases } from "./cases.ts";
 
 const { values } = NodeUtil.parseArgs({
@@ -50,7 +51,10 @@ await Effect.runPromise(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-voice-eval-" });
-    const service = yield* makeCodexTextGeneration(yield* decodeSettings({}));
+    const service = yield* makeCodexTextGeneration(
+      ProviderInstanceId.make("codex"),
+      yield* decodeSettings({}),
+    );
     const baseline = values.baseline
       ? yield* fs.readFileString(values.baseline).pipe(Effect.flatMap(decodeResults))
       : [];
@@ -98,9 +102,10 @@ await Effect.runPromise(
     }
   }).pipe(
     Effect.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-voice-eval-state-" }).pipe(
-        Layer.provideMerge(NodeServices.layer),
-      ),
+      Layer.mergeAll(
+        WorkspaceHostTesting.layerFromContext,
+        ServerConfig.layerTest(process.cwd(), { prefix: "t3-voice-eval-state-" }),
+      ).pipe(Layer.provideMerge(NodeServices.layer)),
     ),
     Effect.scoped,
   ),

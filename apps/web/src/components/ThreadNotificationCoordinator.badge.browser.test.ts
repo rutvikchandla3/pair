@@ -322,6 +322,7 @@ it.each([false, true])(
       pendingBackgroundTasks: ReadonlyArray<{ taskId: string; kind: "monitor" }>,
     ) => ({
       status: "live",
+      removedBy: new Map(),
       snapshot: Option.some({
         threads: [
           {
