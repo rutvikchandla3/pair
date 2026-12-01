@@ -3,7 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { NOTE_OMITTED_TEXT_CHARS, noteIsStale, selectBriefNotes } from "./botNoteSelection.ts";
 
-const now = "2026-12-01T00:00:00.000Z";
+const now = "2027-06-01T00:00:00.000Z";
+/** Past the TTL, and after the legacy cutoff so only the TTL decides. */
+const old = "2027-01-01T00:00:00.000Z";
 
 const note = (overrides: Partial<BotNote> & Pick<BotNote, "id" | "updatedAt">): BotNote => ({
   botId: BotId.make("bot:one"),
@@ -18,35 +20,61 @@ const note = (overrides: Partial<BotNote> & Pick<BotNote, "id" | "updatedAt">): 
 });
 
 describe("noteIsStale", () => {
-  it("ages out a never-cited note past the TTL, and protects the rest", () => {
-    const old = "2026-08-01T00:00:00.000Z";
-    expect(
-      noteIsStale(note({ id: BotNoteId.make("note:old"), updatedAt: old }), Date.parse(now)),
-    ).toBe(true);
+  it("ages out a note neither changed nor cited within the TTL, and protects the rest", () => {
+    const nowMs = Date.parse(now);
+    expect(noteIsStale(note({ id: BotNoteId.make("note:old"), updatedAt: old }), nowMs)).toBe(true);
     // The user's own rule never ages out.
     expect(
       noteIsStale(
         note({ id: BotNoteId.make("note:explicit"), updatedAt: old, explicit: true }),
-        Date.parse(now),
+        nowMs,
       ),
     ).toBe(false);
-    // A cited note stays, however old.
+    // A note cited once long ago ages out like any other.
     expect(
       noteIsStale(
-        note({ id: BotNoteId.make("note:cited"), updatedAt: old, citedCount: 2 }),
-        Date.parse(now),
+        note({
+          id: BotNoteId.make("note:cited-long-ago"),
+          updatedAt: old,
+          citedCount: 2,
+          lastCitedAt: old,
+        }),
+        nowMs,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       noteIsStale(
-        note({ id: BotNoteId.make("note:recently-cited"), updatedAt: old, lastCitedAt: now }),
-        Date.parse(now),
+        note({
+          id: BotNoteId.make("note:recently-cited"),
+          updatedAt: old,
+          citedCount: 1,
+          lastCitedAt: now,
+        }),
+        nowMs,
       ),
     ).toBe(false);
     // Recent notes stay.
+    expect(noteIsStale(note({ id: BotNoteId.make("note:fresh"), updatedAt: now }), nowMs)).toBe(
+      false,
+    );
+  });
+
+  it("keeps rules saved before explicit existed, but not their status logs", () => {
+    const legacy = "2026-11-01T00:00:00.000Z";
+    const nowMs = Date.parse(now);
     expect(
-      noteIsStale(note({ id: BotNoteId.make("note:fresh"), updatedAt: now }), Date.parse(now)),
+      noteIsStale(note({ id: BotNoteId.make("note:legacy-rule"), updatedAt: legacy }), nowMs),
     ).toBe(false);
+    expect(
+      noteIsStale(
+        note({
+          id: BotNoteId.make("note:legacy-log"),
+          updatedAt: legacy,
+          text: "30 Nov 12:40 UTC: the Pair Cloud link dropped again.",
+        }),
+        nowMs,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -54,7 +82,7 @@ describe("selectBriefNotes", () => {
   it("shows fresh notes, lists the aged-out ones to merge or forget, and counts them", () => {
     const stale = note({
       id: BotNoteId.make("note:stale"),
-      updatedAt: "2026-08-01T00:00:00.000Z",
+      updatedAt: old,
       text: "1 Dec: cloud dropped",
     });
     const fresh = note({
@@ -91,7 +119,7 @@ describe("selectBriefNotes", () => {
   it("caps each omitted note's text to its opening words", () => {
     const long = note({
       id: BotNoteId.make("note:long"),
-      updatedAt: "2026-08-01T00:00:00.000Z",
+      updatedAt: old,
       text: "x".repeat(200),
     });
     const selected = selectBriefNotes({ notes: [long], nowIso: now });
