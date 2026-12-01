@@ -313,15 +313,23 @@ it.effect("keeps one note per rule, linking a repeat's Ask to the note it alread
       askId: ask.id,
     });
     const other = yield* bots.addNote(bot.id, { ...input, text: "Ship big changes" });
+    // The user restating the bot's own note makes it theirs.
+    const owned = yield* bots.addNote(bot.id, {
+      ...input,
+      text: "Ship small changes",
+      explicit: true,
+    });
 
     assert.strictEqual(repeat.id, first.id);
+    assert.strictEqual(owned.id, first.id);
+    assert.strictEqual(owned.explicit, true);
     assert.notStrictEqual(other.id, first.id);
     const snapshot = yield* bots.snapshotForBot(bot.id);
     assert.strictEqual(snapshot.notes.length, 2);
     assert.strictEqual(snapshot.asks.find((entry) => entry.id === ask.id)?.noteId, first.id);
     assert.strictEqual(snapshot.events.filter((event) => event.kind === "note-saved").length, 2);
     // Both are fresh, so the brief shows them and the panel marks neither "Not in brief".
-    assert.deepStrictEqual([...snapshot.briefNoteIds].sort(), [first.id, other.id].sort());
+    assert.deepStrictEqual([...(snapshot.briefNoteIds ?? [])].sort(), [first.id, other.id].sort());
   }).pipe(Effect.provide(layerTest)),
 );
 

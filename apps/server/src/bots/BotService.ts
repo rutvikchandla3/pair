@@ -473,7 +473,11 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     const same = (yield* db(store.listNotes(bot.id))).find((note) => noteKey(note.text) === key);
     if (same !== undefined) {
       if (input.askId !== undefined) yield* linkAsk(input.askId, same.id);
-      return same;
+      if (input.explicit !== true || same.explicit) return same;
+      // The user restating a rule the bot saved on its own makes it theirs.
+      const upgraded: BotNote = { ...same, explicit: true };
+      yield* db(store.upsertNote(upgraded));
+      return upgraded;
     }
     const at = DateTime.formatIso(yield* DateTime.now);
     const note: BotNote = {

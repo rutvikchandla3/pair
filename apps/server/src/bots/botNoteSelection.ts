@@ -26,11 +26,13 @@ export const noteIsStale = (note: BotNote, nowMs: number): boolean =>
   note.lastCitedAt === null &&
   nowMs - Date.parse(note.updatedAt) > NOTE_BRIEF_TTL_MS;
 
-/** Most worth reading first: cited, then recently changed. */
+/** Most worth reading first: the user's own rules, then cited, then recently changed. */
 const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =>
   notes.toSorted(
     (left, right) =>
-      right.citedCount - left.citedCount || right.updatedAt.localeCompare(left.updatedAt),
+      Number(right.explicit) - Number(left.explicit) ||
+      right.citedCount - left.citedCount ||
+      right.updatedAt.localeCompare(left.updatedAt),
   );
 
 /** The notes a brief shows, and the ones it left out so the bot can merge or forget them. */

@@ -306,8 +306,8 @@ export const layer = McpToolAccess.toLayer(BotsToolkit, {
           : snapshot.jobs.find((candidate) => candidate.id === sourceJobId);
       const source =
         params.source ?? (job === undefined ? "From Chat" : `From your reply about ${job.title}`);
-      // Status text is accepted, but it belongs in job history, not the playbook.
-      if (isStatusNoteText(params.text)) {
+      // Status text is accepted, but it belongs in job history; the user's own rule always saves.
+      if (params.explicit !== true && isStatusNoteText(params.text)) {
         yield* mapError(
           bots.addEvent({ botId, jobId: sourceJobId, kind: "info", text: params.text }),
         );
