@@ -198,16 +198,36 @@ after both.
 1. **Keep the hard injected cap.** The always-injected notes section stays bounded at `notesChars`;
    a note is a durable rule, not a status slot.
 2. **Separate durable from episodic at write time.** `bot_learn` accepts anything and never refuses,
-   but Pair classifies status-shaped/dated text and files it as `BotEvent` timeline history instead
-   of a note.
-3. **Rank by citations and recency, with a soft TTL.** A never-cited note that is not the user's own
-   rule leaves the brief after **90 days** — longer than the bot's working set, so it never evicts a
-   rule before citations have had a chance. It stays in Memory and `bot_recall`.
+   but Pair files text that _opens_ with a date or clock stamp (or a status opener such as "told the
+   user") as `BotEvent` timeline history instead of a note. A time later in the text ("Run triage at
+   15:00 IST") stays a rule, and `explicit: true` always saves a note.
+3. **Rank the user's rules first, with a soft TTL.** The brief ranks `explicit` notes first, then
+   `citedCount`, then recency, so the notes budget cannot push out a rule the user asked for. A note
+   leaves the brief **90 days** after `max(updatedAt, lastCitedAt)`, so a note cited once long ago
+   still ages out. Protected notes never age out: `explicit` ones, and legacy ones (below). Either
+   way the note stays in Memory and `bot_recall`.
+   - **Explicit.** Set when the user asks the bot to remember something. Restating a note the bot
+     saved on its own with `explicit: true` upgrades it in place.
+   - **Legacy cutoff.** Notes saved before `explicit` existed all read `explicit: false`, though many
+     are the user's rules. A note created before **2026-12-02T00:00:00Z** that does not read as a
+     status log is protected, decided at read time, so there is no migration. The cutoff is a fixed
+     constant (`LEGACY_CUTOFF` in `botNoteSelection.ts`). If brief selection ships after that date,
+     notes saved between the cutoff and the ship date are neither explicit nor legacy, so they can age
+     out. Move the constant to the ship date if it lands late.
 4. **Name what the brief left out.** `playbook.omittedNotes` lists omitted note ids and opening
    words, so the bot has a concrete merge/forget target instead of a bare count.
 5. **Merge in the background.** A daily pass (only once a bot holds 60+ notes) groups duplicates
    through one cheap model call, writes one merged note, and keeps the originals as `supersededBy`
    — still in Memory and `bot_recall`, never deleted. One `info` timeline line records each group.
+   Each pass sends the next 40 notes, wrapping, so every note gets a turn.
+   - **Explicit notes are never merged.** The user's own wording stays in the brief.
+   - **Merged notes inherit their originals' standing.** A merged note's `updatedAt` is the latest
+     original's, so a merge doesn't restart the TTL. If any original was legacy-protected, it keeps
+     the earliest `createdAt`, which carries the protection over. Its `lastCitedAt` is the latest
+     original's, and its `citedCount` is their sum.
+   - **Merges can be undone.** Forgetting the merged note returns its originals to the brief, and
+     teaching a merged-away rule again revives it. A merge also bumps the bot's `updatedAt`, so the
+     next brief comes whole and the bot drops the originals it held.
 6. **No silent deletion, minimal UI.** The Memory panel keeps every note and adds only a small
    **Not in brief** marker. The two-tier split (C) stays a follow-up.
 
@@ -222,14 +242,17 @@ after both.
 
 ### Follow-ups
 
-- **Citations.** Every note measured has `citedCount: 0` today, so the TTL alone would eventually
-  age out rules the user asked for. New explicit rules are recorded as `explicit`; the 90-day window
-  gives citing a chance. Whether the bot should cite more often is still open.
+- **Citations.** Every note measured has `citedCount: 0` today. Rules the user asked for are
+  protected by `explicit` or the legacy cutoff, so they don't depend on citations. Without citations
+  the bot's own unprotected notes age out 90 days after their last change. Whether the bot should cite
+  more often is still open.
 - **Two-tier rules/events split (C)** remains deferred.
 
 ### Shipped as
 
 - Write path: classify status text in `bot_learn` and file it as timeline history.
-- Brief selection: 90-day soft TTL, `explicit` protection, and `omittedNotes`.
+- Brief selection: 90-day soft TTL from last change or citation, `explicit` and legacy-cutoff
+  protection, explicit rules ranked first, and `omittedNotes`.
 - Memory panel: the **Not in brief** marker.
-- Background merge pass: daily, model-backed, originals kept as `supersededBy`.
+- Background merge pass: daily, model-backed, originals kept as `supersededBy`; explicit notes
+  excluded, and merged notes inherit their originals' age and protection.
