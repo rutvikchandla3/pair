@@ -11,8 +11,8 @@ a small first change.
 A bot on this machine (the "Chief of staff" bot) held **183 notes** when measured on 1 Dec.
 `bot_brief` injects about **33** of them (`notesChars` 10,000 / 300 chars per note) and reports
 `moreNotes: 150`. Almost all are one-off status logs — dated Slack/ask roundups and stale PR/session
-state — not durable rules. The bot's own note says it best: *"1 Dec 06:34 UTC: Pair Cloud dropped
-again and was back by 06:34 UTC; told the user."* Nothing expires, and no pass merges or supersedes.
+state — not durable rules. The bot's own note says it best: _"1 Dec 06:34 UTC: Pair Cloud dropped
+again and was back by 06:34 UTC; told the user."_ Nothing expires, and no pass merges or supersedes.
 
 ## How it works today
 
@@ -59,13 +59,13 @@ again and was back by 06:34 UTC; told the user."* Nothing expires, and no pass m
 
 Bot `bot:db5ba189-68b6-4465-ab75-65f161fab680`:
 
-| Metric | Value |
-| --- | --- |
-| Notes | 183 |
-| `citedCount == 0` | 183 (all) |
-| Created range | 2026-11-18 → 2026-12-01 (~13 days; ~14 notes/day) |
-| Sources | `From Chat` 100, `Chat` 47, `Triage` 11, `Triage reply-style profile, <date>` 22, `Triage style profile` 1, one job review, one Ask reply |
-| Shown in brief / `moreNotes` | ~33 / 150 |
+| Metric                       | Value                                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Notes                        | 183                                                                                                                                       |
+| `citedCount == 0`            | 183 (all)                                                                                                                                 |
+| Created range                | 2026-11-18 → 2026-12-01 (~13 days; ~14 notes/day)                                                                                         |
+| Sources                      | `From Chat` 100, `Chat` 47, `Triage` 11, `Triage reply-style profile, <date>` 22, `Triage style profile` 1, one job review, one Ask reply |
+| Shown in brief / `moreNotes` | ~33 / 150                                                                                                                                 |
 
 Classifying the 183 texts (note granularity, regex heuristics for dated prefixes, UTC/IST stamps,
 `ask:` ids, "told the user", PR/job status words):
@@ -82,16 +82,16 @@ citations. The 33-note brief is mostly filled by whichever notes happen to be ne
 
 ## How other agents bound memory
 
-| System | Tiers | Injected size | Consolidation | Decay / expiry | Retrieval | Curator |
-| --- | --- | --- | --- | --- | --- | --- |
-| Hermes Agent (Nous) | `MEMORY.md` + `USER.md` | Hard: 2,200 + 1,375 chars | Agent consolidates when a write overflows (tool errors) | None; removal is manual | Both injected at session start; `session_search` for gaps | Agent |
-| OpenClaw | instructions / curated core / episodic daily notes / prospective | Curated core budgeted, loaded at session start | Background "dreaming" (light→REM→deep) promotes episodic→core | Recency decay in ranking; supersession keys | Hybrid BM25+vector, importance, MMR; episodic search-only | Background job (+ user edits) |
-| OpenBot / OpenBots | one pool; `fact` / `observation` / `pinned` | "Essential" entries injected; rest searchable, capped by text limit | "Memory Bot" learns and merges topics; `invalidatedAt` keeps history | Invalidated, never deleted | Search over active entries, access-scoped | Agent ("memory Bot") + user |
-| Letta / MemGPT | core blocks / recall / archival | Core blocks pinned in context | Sleep-time agents / rewriting blocks | None; archival is effectively unlimited | Core pinned; recall and archival searched on demand | Agent + developer |
-| Mem0 | single store | none by default | "Dream": merge, supersede, synthesize (background) | Superseded hidden from `latest_only`; nothing deleted | Hybrid search, injected per call | Background job + dashboard review |
-| Claude Code | `CLAUDE.md` (human) + auto memory | `MEMORY.md` first 200 lines / 25 KB | Warns Claude to shorten/merge stale entries near the limit | None; user deletes; excluded from transcript retention | `MEMORY.md` at start; topic files on demand | Agent + user (`/memory`) |
-| ChatGPT | saved memories + dreaming + summary | summary page, not a fixed count | Dreaming synthesizes from chat history | Synthesis handles staleness | Retrieved per turn | Model + user (correct/dismiss) |
-| Cursor | Rules / instruction files | project rules | — | — | loaded per session | Human (Memories removed) |
+| System              | Tiers                                                            | Injected size                                                       | Consolidation                                                        | Decay / expiry                                         | Retrieval                                                 | Curator                           |
+| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- | --------------------------------- |
+| Hermes Agent (Nous) | `MEMORY.md` + `USER.md`                                          | Hard: 2,200 + 1,375 chars                                           | Agent consolidates when a write overflows (tool errors)              | None; removal is manual                                | Both injected at session start; `session_search` for gaps | Agent                             |
+| OpenClaw            | instructions / curated core / episodic daily notes / prospective | Curated core budgeted, loaded at session start                      | Background "dreaming" (light→REM→deep) promotes episodic→core        | Recency decay in ranking; supersession keys            | Hybrid BM25+vector, importance, MMR; episodic search-only | Background job (+ user edits)     |
+| OpenBot / OpenBots  | one pool; `fact` / `observation` / `pinned`                      | "Essential" entries injected; rest searchable, capped by text limit | "Memory Bot" learns and merges topics; `invalidatedAt` keeps history | Invalidated, never deleted                             | Search over active entries, access-scoped                 | Agent ("memory Bot") + user       |
+| Letta / MemGPT      | core blocks / recall / archival                                  | Core blocks pinned in context                                       | Sleep-time agents / rewriting blocks                                 | None; archival is effectively unlimited                | Core pinned; recall and archival searched on demand       | Agent + developer                 |
+| Mem0                | single store                                                     | none by default                                                     | "Dream": merge, supersede, synthesize (background)                   | Superseded hidden from `latest_only`; nothing deleted  | Hybrid search, injected per call                          | Background job + dashboard review |
+| Claude Code         | `CLAUDE.md` (human) + auto memory                                | `MEMORY.md` first 200 lines / 25 KB                                 | Warns Claude to shorten/merge stale entries near the limit           | None; user deletes; excluded from transcript retention | `MEMORY.md` at start; topic files on demand               | Agent + user (`/memory`)          |
+| ChatGPT             | saved memories + dreaming + summary                              | summary page, not a fixed count                                     | Dreaming synthesizes from chat history                               | Synthesis handles staleness                            | Retrieved per turn                                        | Model + user (correct/dismiss)    |
+| Cursor              | Rules / instruction files                                        | project rules                                                       | —                                                                    | —                                                      | loaded per session                                        | Human (Memories removed)          |
 
 ### Hermes Agent (Nous Research)
 
@@ -109,7 +109,7 @@ Four tiers: **instructions** (`AGENTS.md`, human-only), **curated core** (`MEMOR
 budgeted, loaded at session start), **episodic** (`memory/YYYY-MM-DD.md`; search-only), and
 **prospective** (intents/cron). A background **dreaming** pass (light → REM → deep) scores candidates
 and promotes episodic material into the curated core; the model returns add/merge/supersede
-*operations*, and the writer applies them within a prior-entry loss limit and the core's bootstrap
+_operations_, and the writer applies them within a prior-entry loss limit and the core's bootstrap
 budget. Entries carry provenance and a supersession key so newer facts replace older ones; recalled
 content is marked so it is never re-extracted. Search is hybrid BM25 + vector with recency decay,
 importance and MMR; `DREAMS.md` is a review log.
@@ -126,7 +126,7 @@ from a `confide` tool and curates topics; entries are never deleted, only marked
 that fit the text limit.
 Source: `docs.openbot.build/developers/memory/`.
 
-*(OpenClaw and OpenBot are separate projects; both are covered because "openbots" is ambiguous.)*
+_(OpenClaw and OpenBot are separate projects; both are covered because "openbots" is ambiguous.)_
 
 ### Letta / MemGPT
 
@@ -187,39 +187,49 @@ near-duplicate notes and supersedes stale ones. Unlocks real dedup but adds a sc
 and a provenance/supersession model — and needs its own review surface so it doesn't silently
 rewrite the user's memory.
 
-**C. Two-tier memory (right long-term, big diff).** Split `BotNote` into durable *rules* (capped,
-injected) and episodic *events* (search-only, auto-expired), with `kind` in the contract, a
+**C. Two-tier memory (right long-term, big diff).** Split `BotNote` into durable _rules_ (capped,
+injected) and episodic _events_ (search-only, auto-expired), with `kind` in the contract, a
 migration, and Memory-panel grouping. Clean model, but touches contracts, server, web and mobile.
 
-**Pick A now, defer C until it is measured as necessary.** It removes the growth driver — status logs
-masquerading as rules — without new machinery, and keeps the diff small. Concretely:
+**Decision (1 Dec): build A and B now; keep C deferred.** A removes the growth driver without new
+machinery; B cleans up what is already written. C stays the option of record if notes still sprawl
+after both.
 
-1. **Keep the hard injected cap.** The always-injected notes section stays bounded at
-   `notesChars`; state that a note is a durable rule and not a place for status.
-2. **Separate durable from episodic at write time.** Tighten `bot_learn`'s tool description and the
-   persona so dated/status text is not saved as a note; status lives in job reports and the timeline,
-   and stays recallable. (Optional enforcement: reject a note whose text starts with a date/time
-   prefix and point the bot at the job history — see product questions.)
-3. **Rank by citations and recency.** Already implemented; add a soft TTL so a never-cited note older
-   than ~30 days drops out of the injected window but stays in Memory and `bot_recall`. No deletion.
-4. **Use the existing soft limit harder.** Lower/report `NOTE_SOFT_LIMIT` so the brief tells the bot
-   which notes are *not* shown, giving it a concrete merge/forget target instead of a bare
-   `overLimit`.
-5. **No silent deletion, no new UI in this change.** The Memory panel keeps every note; archived
-   notes remain editable and forgettable. Consolidation (option B) or the two-tier split (option C)
-   are follow-ups if growth continues after step 2.
+1. **Keep the hard injected cap.** The always-injected notes section stays bounded at `notesChars`;
+   a note is a durable rule, not a status slot.
+2. **Separate durable from episodic at write time.** `bot_learn` accepts anything and never refuses,
+   but Pair classifies status-shaped/dated text and files it as `BotEvent` timeline history instead
+   of a note.
+3. **Rank by citations and recency, with a soft TTL.** A never-cited note that is not the user's own
+   rule leaves the brief after **90 days** — longer than the bot's working set, so it never evicts a
+   rule before citations have had a chance. It stays in Memory and `bot_recall`.
+4. **Name what the brief left out.** `playbook.omittedNotes` lists omitted note ids and opening
+   words, so the bot has a concrete merge/forget target instead of a bare count.
+5. **Merge in the background.** A daily pass (only once a bot holds 60+ notes) groups duplicates
+   through one cheap model call, writes one merged note, and keeps the originals as `supersededBy`
+   — still in Memory and `bot_recall`, never deleted. One `info` timeline line records each group.
+6. **No silent deletion, minimal UI.** The Memory panel keeps every note and adds only a small
+   **Not in brief** marker. The two-tier split (C) stays a follow-up.
 
-### Product questions (need a human answer)
+### Decisions (user, 1 Dec)
 
-1. **May notes leave the brief?** Recommended: a note can fall out of the always-injected window
-   (still in Memory and `bot_recall`), but is never deleted without the user or bot acting. Is that
-   acceptable, or must every note stay in the brief forever?
-2. **Memory-panel changes.** Should it show a count / "not in brief" state or an archived section so
-   the user can see what the bot no longer reads every turn? This is user-visible copy and layout.
-3. **Reject or accept status logs?** Should `bot_learn` refuse a dated status note (the bot sees an
-   error and must save a rule instead), or accept it and file it as an event? This changes what the
-   bot says and how the timeline reads.
-4. **Spend on consolidation?** A background merge pass costs model tokens. Is that wanted, or is the
-   write-time fix enough for now?
-5. **Hard cap semantics.** May `bot_learn` refuse saves past a hard cap, or must saving never be
-   refused (today's `NOTE_SOFT_LIMIT` behavior)?
+- Notes may leave the brief; they stay in the Memory panel and `bot_recall` and are never deleted.
+- Memory panel: a small **Not in brief** marker only; no new section and no layout change.
+- Build the background merge pass now; its token cost is approved.
+- `bot_learn` never refuses a save, even past a cap.
+- Status-shaped or dated text is accepted but filed as job history/timeline, not a note.
+- The brief lists the notes it left out (id + first words) so the bot can merge or forget them.
+
+### Follow-ups
+
+- **Citations.** Every note measured has `citedCount: 0` today, so the TTL alone would eventually
+  age out rules the user asked for. New explicit rules are recorded as `explicit`; the 90-day window
+  gives citing a chance. Whether the bot should cite more often is still open.
+- **Two-tier rules/events split (C)** remains deferred.
+
+### Shipped as
+
+- Write path: classify status text in `bot_learn` and file it as timeline history.
+- Brief selection: 90-day soft TTL, `explicit` protection, and `omittedNotes`.
+- Memory panel: the **Not in brief** marker.
+- Background merge pass: daily, model-backed, originals kept as `supersededBy`.
