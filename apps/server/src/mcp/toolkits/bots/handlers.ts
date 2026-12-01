@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import { loadBrief } from "../../../bots/botBrief.ts";
+import { isStatusNoteText } from "../../../bots/botNoteText.ts";
 import { loadRecall } from "../../../bots/botRecall.ts";
 import * as BotSessions from "../../../bots/BotSessions.ts";
 import * as BotService from "../../../bots/BotService.ts";
@@ -305,6 +306,13 @@ export const layer = McpToolAccess.toLayer(BotsToolkit, {
           : snapshot.jobs.find((candidate) => candidate.id === sourceJobId);
       const source =
         params.source ?? (job === undefined ? "From Chat" : `From your reply about ${job.title}`);
+      // Status text is accepted, but it belongs in job history, not the playbook.
+      if (isStatusNoteText(params.text)) {
+        yield* mapError(
+          bots.addEvent({ botId, jobId: sourceJobId, kind: "info", text: params.text }),
+        );
+        return { filedAsHistory: true as const };
+      }
       const note = yield* mapError(
         bots.addNote(botId, {
           text: params.text,

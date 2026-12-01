@@ -377,6 +377,34 @@ describe("bots tools", () => {
     }),
   );
 
+  it.effect("files dated status text in the timeline instead of memory", () =>
+    Effect.gen(function* () {
+      const events: Array<unknown> = [];
+      const result = yield* callTool(
+        "bot_learn",
+        { text: "1 Dec 06:34 UTC: Pair Cloud dropped again and was back by 06:34 UTC." },
+        {
+          bot: {
+            snapshotForBot: () => Effect.succeed({ asks: [], jobs: [], notes: [] } as never),
+            addEvent: (input) => {
+              events.push(input);
+              return Effect.succeed({} as never);
+            },
+          },
+        },
+      );
+      expect(result).toEqual({ filedAsHistory: true });
+      expect(events).toEqual([
+        {
+          botId,
+          jobId: null,
+          kind: "info",
+          text: "1 Dec 06:34 UTC: Pair Cloud dropped again and was back by 06:34 UTC.",
+        },
+      ]);
+    }),
+  );
+
   it.effect("refuses a note that is not the bot's", () =>
     Effect.gen(function* () {
       const result = yield* callTool(
