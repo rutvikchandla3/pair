@@ -62,7 +62,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import type { BotRepositoryError } from "../persistence/Errors.ts";
 import { BotPictures } from "./BotPictures.ts";
-import { NOTE_BRIEF_TEXT_CHARS, selectBriefNotes } from "./botNoteSelection.ts";
+import { NOTE_BRIEF_TEXT_CHARS, selectBriefNotes, ttlProtected } from "./botNoteSelection.ts";
 import { BotStore } from "./BotStore.ts";
 import { BotThreads } from "./botThreads.ts";
 
@@ -1403,13 +1403,8 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
           if (group.length < 2) continue;
           const text = merge.text.trim().slice(0, NOTE_MAX_CHARS);
           if (text === "") continue;
-          const at = DateTime.formatIso(yield* DateTime.now);
-          const lastCitedAt =
-            group
-              .map((note) => note.lastCitedAt)
-              .filter((value): value is string => value !== null)
-              .sort()
-              .at(-1) ?? null;
+          const times = (pick: (note: BotNote) => string | null) =>
+            group.flatMap((entry) => pick(entry) ?? []).toSorted();
           const note: BotNote = {
             id: yield* newNoteId(random),
             botId: bot.id,
@@ -1417,11 +1412,15 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
             source: `Merged from ${group.length} notes`,
             sourceJobId: null,
             citedCount: group.reduce((sum, entry) => sum + entry.citedCount, 0),
-            lastCitedAt,
+            lastCitedAt: times((entry) => entry.lastCitedAt).at(-1) ?? null,
             explicit: false,
             supersededBy: null,
-            createdAt: at,
-            updatedAt: at,
+            // The earliest original's createdAt carries a pre-explicit rule's protection over.
+            createdAt: group.some(ttlProtected)
+              ? times((entry) => entry.createdAt)[0]!
+              : DateTime.formatIso(yield* DateTime.now),
+            // A merge changes no rule, so it does not restart the TTL.
+            updatedAt: times((entry) => entry.updatedAt).at(-1)!,
           };
           yield* db(store.upsertNote(note));
           for (const entry of group) {
@@ -1434,7 +1433,13 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
           });
           merged.push(note);
         }
-        if (merged.length > 0) yield* touch(bot.ownerId);
+        if (merged.length > 0) {
+          // The bot's next brief comes whole, so it drops the originals it holds from earlier briefs.
+          yield* db(
+            store.upsertBot({ ...bot, updatedAt: DateTime.formatIso(yield* DateTime.now) }),
+          );
+          yield* touch(bot.ownerId);
+        }
         return merged;
       }),
     );

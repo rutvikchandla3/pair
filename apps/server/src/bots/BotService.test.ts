@@ -339,14 +339,29 @@ it.effect("merges notes into one and keeps the originals as superseded", () =>
     const bot = yield* createBot(bots);
     const input = { source: "From Chat", sourceJobId: null };
     const first = yield* bots.addNote(bot.id, { ...input, text: "Use tabs" });
+    yield* TestClock.adjust("1 minute");
     const second = yield* bots.addNote(bot.id, { ...input, text: "Indent with tabs" });
     const unrelated = yield* bots.addNote(bot.id, { ...input, text: "Unrelated rule" });
     const owned = yield* bots.addNote(bot.id, { ...input, text: "Tabs, always", explicit: true });
+    const logs = [
+      yield* bots.addNote(bot.id, { ...input, text: "1 Dec: cloud dropped" }),
+      yield* bots.addNote(bot.id, { ...input, text: "2 Dec: cloud dropped" }),
+    ];
+    yield* TestClock.adjust("1 minute");
 
     const merged = yield* bots.applyNoteMerges(bot.id, [
       { text: "Indent with tabs", noteIds: [first.id, second.id, owned.id] },
+      { text: "The cloud link drops", noteIds: logs.map((log) => log.id) },
     ]);
-    assert.strictEqual(merged.length, 1);
+    assert.strictEqual(merged.length, 2);
+    // A merge does not restart the TTL, and keeps a pre-explicit rule's protection via createdAt.
+    assert.strictEqual(merged[0]!.updatedAt, second.updatedAt);
+    assert.strictEqual(merged[0]!.createdAt, first.createdAt);
+    // Status logs had no protection, so their merged note gets none.
+    assert.notStrictEqual(merged[1]!.createdAt, logs[0]!.createdAt);
+    // The bot's next brief comes whole, without the originals.
+    const after = Option.getOrThrow(yield* bots.getBot(bot.id));
+    assert.strictEqual(after.updatedAt, merged[1]!.createdAt);
     const notes = (yield* bots.snapshotForBot(bot.id)).notes;
     assert.strictEqual(notes.filter((note) => note.supersededBy === merged[0]!.id).length, 2);
     assert.strictEqual(notes.find((note) => note.id === unrelated.id)?.supersededBy, null);

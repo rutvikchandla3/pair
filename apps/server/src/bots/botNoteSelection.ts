@@ -25,7 +25,7 @@ const clip = (text: string, limit: number): string =>
   text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 
 /** Never ages out: the user's own rule, or a rule saved before `explicit` existed. */
-const ttlProtected = (note: BotNote): boolean =>
+export const ttlProtected = (note: BotNote): boolean =>
   note.explicit || (note.createdAt < LEGACY_CUTOFF && !isStatusNoteText(note.text));
 
 /**
