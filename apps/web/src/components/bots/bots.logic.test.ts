@@ -155,6 +155,7 @@ function snapshot(overrides: Partial<BotsSnapshot> = {}): BotsSnapshot {
     sessions: [],
     asks: [],
     notes: [],
+    briefNoteIds: [],
     events: [],
     revision: 0,
     ...overrides,

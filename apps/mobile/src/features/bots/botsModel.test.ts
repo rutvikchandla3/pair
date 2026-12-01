@@ -514,7 +514,16 @@ describe("botsScreenModel", () => {
   }
 
   function snapshot(bots: ReadonlyArray<Bot>): BotsSnapshot {
-    return { bots, jobs: [], sessions: [], asks: [], notes: [], events: [], revision: 1 };
+    return {
+      bots,
+      jobs: [],
+      sessions: [],
+      asks: [],
+      notes: [],
+      briefNoteIds: [],
+      events: [],
+      revision: 1,
+    };
   }
 
   function entry(

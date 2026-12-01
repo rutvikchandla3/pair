@@ -389,6 +389,8 @@ export const BotsSnapshot = Schema.Struct({
   sessions: Schema.Array(BotSession),
   asks: Schema.Array(BotAsk),
   notes: Schema.Array(BotNote),
+  /** Note ids the bot's brief shows, so the Memory panel can mark the rest "Not in brief". */
+  briefNoteIds: Schema.Array(BotNoteId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** The most recent events per bot (up to `BOT_EVENTS_PER_BOT`), newest first. */
   events: Schema.Array(BotEvent),
   /** Bumped on every change. */
