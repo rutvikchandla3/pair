@@ -69,13 +69,22 @@ describe("selectBriefNotes", () => {
     expect(selected.moreNotes).toBe(1);
   });
 
-  it("ranks cited notes first and lists the ones the budget left out", () => {
+  it("ranks the user's rules, then cited notes, first and lists the ones the budget left out", () => {
     const notes = [
       note({ id: BotNoteId.make("note:plain"), updatedAt: now, citedCount: 0 }),
       note({ id: BotNoteId.make("note:cited"), updatedAt: now, citedCount: 3 }),
+      note({
+        id: BotNoteId.make("note:explicit"),
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        explicit: true,
+      }),
     ];
     const selected = selectBriefNotes({ notes, nowIso: now });
-    expect(selected.shown.map((entry) => entry.noteId)).toEqual(["note:cited", "note:plain"]);
+    expect(selected.shown.map((entry) => entry.noteId)).toEqual([
+      "note:explicit",
+      "note:cited",
+      "note:plain",
+    ]);
     expect(selected.moreNotes).toBe(0);
   });
 
