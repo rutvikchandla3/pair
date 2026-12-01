@@ -115,6 +115,7 @@ function setup() {
     ],
     asks: [],
     notes: [],
+    briefNoteIds: [],
     events: [],
     revision: 0,
   };

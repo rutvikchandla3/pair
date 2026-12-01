@@ -204,6 +204,7 @@ const sessionsHarness = (input: {
               sessions: [],
               asks: [],
               notes: [],
+              briefNoteIds: [],
               events: [],
               revision: 0,
             }),

@@ -62,7 +62,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import type { BotRepositoryError } from "../persistence/Errors.ts";
 import { BotPictures } from "./BotPictures.ts";
-import { NOTE_BRIEF_TEXT_CHARS } from "./botNoteSelection.ts";
+import { NOTE_BRIEF_TEXT_CHARS, selectBriefNotes } from "./botNoteSelection.ts";
 import { BotStore } from "./BotStore.ts";
 import { BotThreads } from "./botThreads.ts";
 
@@ -349,12 +349,18 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     const sessions: Array<BotSession> = [];
     const asks: Array<BotAsk> = [];
     const notes: Array<BotNote> = [];
+    const briefNoteIds: Array<BotNoteId> = [];
     const events: Array<BotEvent> = [];
+    const now = DateTime.formatIso(yield* DateTime.now);
     for (const bot of bots) {
       jobs.push(...(yield* db(store.listJobs(bot.id))));
       sessions.push(...(yield* db(store.listSessions(bot.id))));
       asks.push(...(yield* db(store.listAsks(bot.id))));
-      notes.push(...(yield* db(store.listNotes(bot.id))));
+      const botNotes = yield* db(store.listNotes(bot.id));
+      notes.push(...botNotes);
+      briefNoteIds.push(
+        ...selectBriefNotes({ notes: botNotes, nowIso: now }).shown.map((note) => note.noteId),
+      );
       events.push(...(yield* db(store.listEvents(bot.id, BOT_EVENTS_PER_BOT))));
     }
     events.sort(
@@ -367,6 +373,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
       sessions,
       asks,
       notes,
+      briefNoteIds,
       events,
       revision: yield* Ref.get(revision),
     };
@@ -848,7 +855,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
   const jobRefOf = Effect.fnUntraced(function* (jobId: BotJobId | null) {
     if (jobId === null) return "the job";
     const job = Option.getOrNull(yield* db(store.getJob(jobId)));
-    return job === null ? "the job" : `the job \"${job.title}\" (jobId ${job.id})`;
+    return job === null ? "the job" : `the job "${job.title}" (jobId ${job.id})`;
   });
 
   const answerAsk: BotService["Service"]["answerAsk"] = Effect.fn("BotService.answerAsk")(

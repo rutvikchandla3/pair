@@ -22,7 +22,12 @@ import { Textarea } from "../ui/textarea";
 
 const LIMIT_ORDER = Object.keys(BOT_LIMIT_LABELS) as ReadonlyArray<BotLimit>;
 
-function NoteRow(props: { readonly environmentId: EnvironmentId; readonly note: BotNote }) {
+function NoteRow(props: {
+  readonly environmentId: EnvironmentId;
+  readonly note: BotNote;
+  /** False when the brief no longer reads it every turn; it stays here and in bot_recall. */
+  readonly inBrief: boolean;
+}) {
   const updateNote = useAtomCommand(botsEnvironment.updateNote);
   const deleteNote = useAtomCommand(botsEnvironment.deleteNote);
   const [editing, setEditing] = useState(false);
@@ -63,6 +68,11 @@ function NoteRow(props: { readonly environmentId: EnvironmentId; readonly note: 
         <span className="min-w-0 flex-1 truncate">
           {props.note.source} · <RelativeTime timestamp={props.note.updatedAt} />
         </span>
+        {props.inBrief ? null : (
+          <span className="shrink-0 rounded-full border border-border px-1.5 py-px text-3xs">
+            Not in brief
+          </span>
+        )}
         <Button
           size="sm"
           variant="ghost-muted"
@@ -108,6 +118,8 @@ export function BotMemoryPanel(props: {
   const [busy, setBusy] = useState(false);
   const hydrated = useRef(false);
   const notes = props.snapshot.notes.filter((note) => note.botId === props.bot.id);
+  const briefNoteIds =
+    props.snapshot.briefNoteIds === null ? null : new Set(props.snapshot.briefNoteIds);
   const limits = props.bot.limits;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- debounces the textarea into bots.update 800ms after typing stops
@@ -197,7 +209,12 @@ export function BotMemoryPanel(props: {
           ) : (
             <div className="flex flex-col gap-1.5">
               {notes.map((note) => (
-                <NoteRow key={note.id} environmentId={props.environmentId} note={note} />
+                <NoteRow
+                  key={note.id}
+                  environmentId={props.environmentId}
+                  note={note}
+                  inBrief={briefNoteIds === null || briefNoteIds.has(note.id)}
+                />
               ))}
             </div>
           )}
