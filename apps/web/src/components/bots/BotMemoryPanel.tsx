@@ -118,7 +118,8 @@ export function BotMemoryPanel(props: {
   const [busy, setBusy] = useState(false);
   const hydrated = useRef(false);
   const notes = props.snapshot.notes.filter((note) => note.botId === props.bot.id);
-  const briefNoteIds = new Set(props.snapshot.briefNoteIds);
+  const briefNoteIds =
+    props.snapshot.briefNoteIds === null ? null : new Set(props.snapshot.briefNoteIds);
   const limits = props.bot.limits;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- debounces the textarea into bots.update 800ms after typing stops
@@ -212,7 +213,7 @@ export function BotMemoryPanel(props: {
                   key={note.id}
                   environmentId={props.environmentId}
                   note={note}
-                  inBrief={briefNoteIds.has(note.id)}
+                  inBrief={briefNoteIds === null || briefNoteIds.has(note.id)}
                 />
               ))}
             </div>

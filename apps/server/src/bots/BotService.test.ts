@@ -329,7 +329,7 @@ it.effect("keeps one note per rule, linking a repeat's Ask to the note it alread
     assert.strictEqual(snapshot.asks.find((entry) => entry.id === ask.id)?.noteId, first.id);
     assert.strictEqual(snapshot.events.filter((event) => event.kind === "note-saved").length, 2);
     // Both are fresh, so the brief shows them and the panel marks neither "Not in brief".
-    assert.deepStrictEqual([...snapshot.briefNoteIds].sort(), [first.id, other.id].sort());
+    assert.deepStrictEqual([...(snapshot.briefNoteIds ?? [])].sort(), [first.id, other.id].sort());
   }).pipe(Effect.provide(layerTest)),
 );
 
