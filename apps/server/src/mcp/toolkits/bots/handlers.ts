@@ -318,6 +318,7 @@ export const layer = McpToolAccess.toLayer(BotsToolkit, {
           text: params.text,
           source,
           sourceJobId,
+          explicit: params.explicit ?? false,
           ...(params.askId === undefined ? {} : { askId: params.askId }),
         }),
       );

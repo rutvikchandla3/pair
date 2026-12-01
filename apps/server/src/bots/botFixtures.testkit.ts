@@ -113,6 +113,8 @@ export const heavyBriefInput = (): BriefInput => {
     source: "From Chat",
     sourceJobId: null,
     citedCount: index % 7,
+    lastCitedAt: null,
+    explicit: false,
     createdAt: at(index),
     updatedAt: at(index),
   }));

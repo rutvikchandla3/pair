@@ -1,0 +1,90 @@
+import type { BotNote } from "@t3tools/contracts";
+
+/** A note that has never been cited leaves the brief after this long. */
+const NOTE_BRIEF_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/** How much of a note's text the brief shows. */
+export const NOTE_BRIEF_TEXT_CHARS = 300;
+/** The brief's whole notes section, in JSON characters. */
+const NOTES_CHARS = 10_000;
+/** Most omitted notes listed by id; the rest are counted. */
+const NOTE_OMITTED_LIMIT = 25;
+/** The omitted list's own budget, so naming them cannot blow the brief's cap. */
+const NOTE_OMITTED_CHARS = 1_500;
+/** Opening words of an omitted note, enough for the bot to recognise it. */
+export const NOTE_OMITTED_TEXT_CHARS = 60;
+
+const clip = (text: string, limit: number): string =>
+  text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+
+/**
+ * True when a note should age out of the brief: never cited, not the user's own rule, and older
+ * than the TTL. It stays in the Memory panel and `bot_recall`; only the brief drops it.
+ */
+export const noteIsStale = (note: BotNote, nowMs: number): boolean =>
+  !note.explicit &&
+  note.citedCount === 0 &&
+  note.lastCitedAt === null &&
+  nowMs - Date.parse(note.updatedAt) > NOTE_BRIEF_TTL_MS;
+
+/** Most worth reading first: cited, then recently changed. */
+const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =>
+  notes.toSorted(
+    (left, right) =>
+      right.citedCount - left.citedCount || right.updatedAt.localeCompare(left.updatedAt),
+  );
+
+/** The notes a brief shows, and the ones it left out so the bot can merge or forget them. */
+export const selectBriefNotes = (input: {
+  readonly notes: ReadonlyArray<BotNote>;
+  readonly nowIso: string;
+}): {
+  readonly shown: ReadonlyArray<{
+    readonly noteId: BotNote["id"];
+    readonly text: string;
+    readonly source: string;
+    readonly citedCount: number;
+  }>;
+  readonly omittedNotes: ReadonlyArray<{ readonly noteId: BotNote["id"]; readonly text: string }>;
+  readonly moreNotes: number;
+} => {
+  const nowMs = Date.parse(input.nowIso);
+  const fresh: Array<BotNote> = [];
+  const stale: Array<BotNote> = [];
+  for (const note of input.notes) (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+
+  const shown: Array<{
+    noteId: BotNote["id"];
+    text: string;
+    source: string;
+    citedCount: number;
+  }> = [];
+  const omitted: Array<BotNote> = [...stale];
+  let used = 0;
+  for (const note of rankBriefNotes(fresh)) {
+    const item = {
+      noteId: note.id,
+      text: clip(note.text, NOTE_BRIEF_TEXT_CHARS),
+      source: note.source,
+      citedCount: note.citedCount,
+    };
+    const size = JSON.stringify(item).length + 1;
+    if (used + size > NOTES_CHARS) {
+      omitted.push(note);
+      continue;
+    }
+    used += size;
+    shown.push(item);
+  }
+
+  const ranked = rankBriefNotes(omitted);
+  const omittedNotes: Array<{ readonly noteId: BotNote["id"]; readonly text: string }> = [];
+  let omittedUsed = 0;
+  for (const note of ranked) {
+    const item = { noteId: note.id, text: clip(note.text, NOTE_OMITTED_TEXT_CHARS) };
+    const size = JSON.stringify(item).length + 1;
+    if (omittedNotes.length >= NOTE_OMITTED_LIMIT || omittedUsed + size > NOTE_OMITTED_CHARS) break;
+    omittedUsed += size;
+    omittedNotes.push(item);
+  }
+  return { shown, omittedNotes, moreNotes: ranked.length };
+};

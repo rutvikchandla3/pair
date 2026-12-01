@@ -23,6 +23,10 @@ describe("composeBrief", () => {
     expect(brief.jobs.length).toBeGreaterThan(0);
     expect(brief.jobs.length + brief.otherOpenJobs.length + brief.moreJobs).toBe(50);
     expect(brief.playbook.notes.length + brief.playbook.moreNotes).toBe(200);
+    // The notes the budget left out are listed by id so the bot can merge or forget them.
+    expect(brief.playbook.omittedNotes.length).toBeGreaterThan(0);
+    expect(brief.playbook.omittedNotes.length).toBeLessThanOrEqual(25);
+    expect(brief.playbook.omittedNotes[0]).toHaveProperty("noteId");
     expect(brief.openAsks.length + brief.moreAsks).toBe(30);
     // An answered Ask leaves openAsks but its answer stays, newest first.
     expect(brief.recentAnswers.map((answer) => answer.askId)).toEqual([

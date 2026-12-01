@@ -18,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import * as ProjectService from "../project/ProjectService.ts";
+import { selectBriefNotes } from "./botNoteSelection.ts";
 import { voiceGuide } from "./botPersona.ts";
 import * as BotSessions from "./BotSessions.ts";
 import * as BotService from "./BotService.ts";
@@ -37,9 +38,6 @@ const BRIEF_LIMITS = {
   headlineChars: 160,
   reportChars: 300,
   lastAssistantChars: 300,
-  /** Notes are ranked by citations, then recency. */
-  notesChars: 10_000,
-  noteChars: BotService.NOTE_MAX_CHARS,
   instructionsChars: BOT_INSTRUCTIONS_MAX_CHARS,
   charterChars: 1_500,
   projectsChars: 3_500,
@@ -205,21 +203,10 @@ export const composeBrief = (input: BriefInput) => {
     .toSorted((left, right) => (right.finishedAt ?? "").localeCompare(left.finishedAt ?? ""))
     .slice(0, BRIEF_LIMITS.finishedJobs);
 
-  const notes = withinBudget(
-    input.notes
-      .filter((note) => after(note.updatedAt, since))
-      .toSorted(
-        (left, right) =>
-          right.citedCount - left.citedCount || right.updatedAt.localeCompare(left.updatedAt),
-      )
-      .map((note) => ({
-        noteId: note.id,
-        text: clip(note.text, BRIEF_LIMITS.noteChars),
-        source: note.source,
-        citedCount: note.citedCount,
-      })),
-    BRIEF_LIMITS.notesChars,
-  );
+  const notes = selectBriefNotes({
+    notes: input.notes.filter((note) => after(note.updatedAt, since)),
+    nowIso: input.now,
+  });
   const openAsks = withinBudget(
     input.asks
       .filter((ask) => ask.status === "open")
@@ -252,8 +239,9 @@ export const composeBrief = (input: BriefInput) => {
       instructions: since === null ? clipInstructions(bot.instructions) : null,
       // Always sent: a compacted session may have lost the last whole brief, and these guard it.
       checkWithMeBefore: bot.limits.map((limit) => BOT_LIMIT_LABELS[limit]),
-      notes,
-      moreNotes: input.notes.length - notes.length,
+      notes: notes.shown,
+      omittedNotes: notes.omittedNotes,
+      moreNotes: notes.moreNotes,
     },
     projects: since === null ? withinBudget(input.projects, BRIEF_LIMITS.projectsChars) : null,
     cloud: input.cloud,
