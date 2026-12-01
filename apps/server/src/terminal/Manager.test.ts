@@ -2586,13 +2586,13 @@ it.layer(
       const gitBash = String.raw`C:\Program Files\Git\bin\bash.exe`;
       const { manager, ptyAdapter } = yield* createManager(5, {
         env: { T3CODE_TERMINAL_SHELL: gitBash },
-      }).pipe(Effect.provide(layerWithHostPlatform("win32")));
+      });
 
       yield* manager.open(openInput({ env: { T3CODE_TERMINAL_SHELL: "" } }));
       yield* manager.open(openInput({ terminalId: "interactive" }));
 
       expect(ptyAdapter.spawnInputs.map((input) => input.shell)).toEqual(["pwsh.exe", gitBash]);
-    }),
+    }).pipe(Effect.provide(layerWithHostPlatform("win32"))),
   );
 
   // POSIX exec failures are asynchronous in node-pty; ConPTY has a separate readiness protocol.
@@ -2892,9 +2892,7 @@ it.layer(
       Effect.gen(function* () {
         const originalEnv = { ...parentEnv };
         const env = Object.freeze(parentEnv);
-        const { manager, ptyAdapter } = yield* createManager(5, { env }).pipe(
-          Effect.provide(layerWithHostPlatform(platform)),
-        );
+        const { manager, ptyAdapter } = yield* createManager(5, { env });
 
         yield* manager.open(openInput());
         yield* manager.open(openInput({ terminalId: "override", env: runtimeEnv }));
@@ -2917,7 +2915,7 @@ it.layer(
           }
         }
         expect(env).toEqual(originalEnv);
-      }),
+      }).pipe(Effect.provide(layerWithHostPlatform(platform))),
   );
 
   it.effect("filters app runtime env variables from terminal sessions", () =>
@@ -3357,11 +3355,13 @@ it.layer(
         ["linux", "/bin/zsh", ["-o", "nopromptsp"]],
         ["win32", "pwsh.exe", POWERSHELL_ARGS],
       ] as const) {
-        const { manager, ptyAdapter } = yield* createManager(5, {
-          shellResolver: () => shell,
+        yield* Effect.gen(function* () {
+          const { manager, ptyAdapter } = yield* createManager(5, {
+            shellResolver: () => shell,
+          });
+          yield* manager.open(openInput());
+          expect.soft(ptyAdapter.spawnInputs[0]?.args, `${platform} ${shell}`).toEqual(args);
         }).pipe(Effect.provide(layerWithHostPlatform(platform)));
-        yield* manager.open(openInput());
-        expect.soft(ptyAdapter.spawnInputs[0]?.args, `${platform} ${shell}`).toEqual(args);
       }
     }),
   );

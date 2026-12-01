@@ -218,7 +218,7 @@ it.effect(
           { host: "github.com", repository: "acme/web", number: 7 },
           reader,
         )).threads.map((thread) => thread.id),
-      ).toEqual(["active"]);
+      ).toEqual(["active", "auto-settled", "settled"]);
       assert.deepStrictEqual(
         yield* listLinkedPullRequestThreads({
           host: "github.com",
@@ -247,6 +247,7 @@ it("signals linked-thread changes only when a linked answer could change", () =>
     id: threadId,
     projectId: ProjectId.make("project-a"),
     title: "Thread A",
+    createdBy: "user",
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
     archivedAt: null,
     settledOverride: null,
@@ -329,6 +330,7 @@ it("signals when activity reorders the threads linked to a pull request", () => 
         id: ThreadId.make(id),
         projectId: ProjectId.make("project-a"),
         title: id,
+        createdBy: "user",
         lineage: { rootThreadId: ThreadId.make(id) },
         pullRequests,
         archivedAt: null,

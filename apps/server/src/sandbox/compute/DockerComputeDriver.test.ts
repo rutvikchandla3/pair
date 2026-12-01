@@ -557,6 +557,8 @@ describe("DockerComputeDriver", () => {
       Effect.gen(function* () {
         // Built once from the daemon's 4 CPUs.
         assert.strictEqual(driver.capabilities.defaultRunningCap, 1);
+        // The image check forked at build time settles before calls are counted.
+        yield* driver.health;
         fake.calls.length = 0;
         yield* driver.start(name, bootstrap(1));
         assert.deepStrictEqual(fake.calls, [
@@ -599,6 +601,7 @@ describe("DockerComputeDriver", () => {
               { Type: "bind", Source: runnerTree, Destination: "/opt/pair-runner/b0" },
             ],
           });
+          yield* driver.health;
           fake.calls.length = 0;
           yield* driver.start(name, bootstrap(2));
           assert.isTrue(yield* fs.exists(runnerTree));

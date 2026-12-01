@@ -438,6 +438,7 @@ it.effect("steers a running turn with its sender and the thread's MCP app model 
       instanceId: providerInstanceId,
       driver,
       providerSessionId: sessionId,
+      providerSession: { cwd: "/workspace" },
       steerTurn: (input: ProviderAdapter.ProviderAdapterV2SteerInput) =>
         Effect.sync(() => void steered.push(input)),
     } as unknown as ProviderAdapter.ProviderAdapterV2SessionRuntime;
@@ -468,7 +469,7 @@ it.effect("steers a running turn with its sender and the thread's MCP app model 
           ),
           layerSessions(sessionId, runtime),
           Layer.mock(EventSink.EventSinkV2)({}),
-          Layer.mock(SandboxAttachments.SandboxAttachmentStaging)({}),
+          Layer.mock(SandboxAttachments.SandboxAttachmentStaging)({ stage: () => Effect.void }),
           Layer.mock(McpAppModelContext.McpAppModelContext)({
             forThread: () =>
               Effect.succeed([
