@@ -1,7 +1,15 @@
 import type { BotNote } from "@t3tools/contracts";
 
-/** A note that has never been cited leaves the brief after this long. */
+import { isStatusNoteText } from "./botNoteText.ts";
+
+/** A note neither changed nor cited for this long leaves the brief. */
 const NOTE_BRIEF_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/**
+ * Notes saved before `explicit` existed all read `explicit: false`, though many are the user's
+ * rules. Ones from before this date that don't read as status logs are kept as if explicit, so
+ * they never age out. A fixed date, so notes saved since then follow the `explicit` flag alone.
+ */
+const LEGACY_CUTOFF = "2026-12-02T00:00:00.000Z";
 /** How much of a note's text the brief shows. */
 export const NOTE_BRIEF_TEXT_CHARS = 300;
 /** The brief's whole notes section, in JSON characters. */
@@ -16,15 +24,22 @@ export const NOTE_OMITTED_TEXT_CHARS = 60;
 const clip = (text: string, limit: number): string =>
   text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 
+/** Never ages out: the user's own rule, or a rule saved before `explicit` existed. */
+const ttlProtected = (note: BotNote): boolean =>
+  note.explicit || (note.createdAt < LEGACY_CUTOFF && !isStatusNoteText(note.text));
+
 /**
- * True when a note should age out of the brief: never cited, not the user's own rule, and older
- * than the TTL. It stays in the Memory panel and `bot_recall`; only the brief drops it.
+ * True when a note should age out of the brief: not protected, and neither changed nor cited
+ * within the TTL. It stays in the Memory panel and `bot_recall`; only the brief drops it.
  */
-export const noteIsStale = (note: BotNote, nowMs: number): boolean =>
-  !note.explicit &&
-  note.citedCount === 0 &&
-  note.lastCitedAt === null &&
-  nowMs - Date.parse(note.updatedAt) > NOTE_BRIEF_TTL_MS;
+export const noteIsStale = (note: BotNote, nowMs: number): boolean => {
+  if (ttlProtected(note)) return false;
+  const lastUsed = Math.max(
+    Date.parse(note.updatedAt),
+    note.lastCitedAt === null ? 0 : Date.parse(note.lastCitedAt),
+  );
+  return nowMs - lastUsed > NOTE_BRIEF_TTL_MS;
+};
 
 /**
  * Notes not merged away. A note whose merged note was forgotten counts again, so forgetting a
