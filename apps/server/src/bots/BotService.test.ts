@@ -341,18 +341,25 @@ it.effect("merges notes into one and keeps the originals as superseded", () =>
     const first = yield* bots.addNote(bot.id, { ...input, text: "Use tabs" });
     const second = yield* bots.addNote(bot.id, { ...input, text: "Indent with tabs" });
     const unrelated = yield* bots.addNote(bot.id, { ...input, text: "Unrelated rule" });
+    const owned = yield* bots.addNote(bot.id, { ...input, text: "Tabs, always", explicit: true });
 
     const merged = yield* bots.applyNoteMerges(bot.id, [
-      { text: "Indent with tabs", noteIds: [first.id, second.id] },
+      { text: "Indent with tabs", noteIds: [first.id, second.id, owned.id] },
     ]);
     assert.strictEqual(merged.length, 1);
     const notes = (yield* bots.snapshotForBot(bot.id)).notes;
     assert.strictEqual(notes.filter((note) => note.supersededBy === merged[0]!.id).length, 2);
     assert.strictEqual(notes.find((note) => note.id === unrelated.id)?.supersededBy, null);
+    // The user's own rule is never merged away.
+    assert.strictEqual(notes.find((note) => note.id === owned.id)?.supersededBy, null);
     // The brief drops the merged-away notes; they stay for bot_recall and the Memory panel.
-    const briefIds = (yield* bots.snapshotForBot(bot.id)).briefNoteIds;
+    const briefIds = (yield* bots.snapshotForBot(bot.id)).briefNoteIds ?? [];
     assert.ok(!briefIds.includes(first.id));
     assert.ok(!briefIds.includes(second.id));
+    // Teaching a merged-away rule again brings it back.
+    const restated = yield* bots.addNote(bot.id, { ...input, text: "Use tabs" });
+    assert.strictEqual(restated.id, first.id);
+    assert.strictEqual(restated.supersededBy, null);
   }).pipe(Effect.provide(layerTest)),
 );
 

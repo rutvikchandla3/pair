@@ -10,6 +10,7 @@ import * as Scope from "effect/Scope";
 import { forkParked } from "../serverActivation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+import { activeNotes } from "./botNoteSelection.ts";
 import * as BotService from "./BotService.ts";
 
 /** A bot is merged once it holds this many notes. */
@@ -38,16 +39,21 @@ const make = Effect.fn("BotNoteMerge.make")(function* () {
   const textGeneration = yield* TextGeneration.TextGeneration;
   const settings = yield* ServerSettings.ServerSettingsService;
   const lastRun = yield* Ref.make(new Map<string, number>());
+  const nextOffset = yield* Ref.make(new Map<string, number>());
 
   const mergeBot = Effect.fn("BotNoteMerge.mergeBot")(function* (bot: Bot) {
-    const notes = (yield* bots.snapshotForBot(bot.id)).notes.filter(
-      (note) => note.supersededBy === null,
-    );
+    const notes = activeNotes((yield* bots.snapshotForBot(bot.id)).notes);
     if (notes.length < MERGE_MIN_NOTES) return;
-    // Oldest first, so every note eventually gets a pass instead of the same prefix every day.
-    const candidates = notes
-      .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt))
-      .slice(0, MERGE_NOTES_PER_RUN);
+    // The user's own rules keep their wording; only the bot's notes are merged.
+    const mergeable = notes
+      .filter((note) => !note.explicit)
+      .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
+    // Each pass takes the next window, wrapping, so every note gets a pass.
+    const stored = (yield* Ref.get(nextOffset)).get(bot.id) ?? 0;
+    const offset = stored < mergeable.length ? stored : 0;
+    yield* Ref.update(nextOffset, (map) => new Map(map).set(bot.id, offset + MERGE_NOTES_PER_RUN));
+    const candidates = mergeable.slice(offset, offset + MERGE_NOTES_PER_RUN);
+    if (candidates.length < 2) return;
     const { textGenerationModelSelection } = yield* settings.getSettings;
     const result = yield* textGeneration.generateNoteMerge({
       cwd: process.cwd(),

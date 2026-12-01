@@ -10,6 +10,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
@@ -40,7 +41,7 @@ const bot: Bot = {
   updatedAt: "2026-11-01T00:00:00.000Z",
 };
 
-const notes = (count: number): ReadonlyArray<BotNote> =>
+const notes = (count: number, explicitCount = 0): ReadonlyArray<BotNote> =>
   Array.from({ length: count }, (_, index) => ({
     id: BotNoteId.make(`note:${index}`),
     botId,
@@ -49,7 +50,7 @@ const notes = (count: number): ReadonlyArray<BotNote> =>
     sourceJobId: null,
     citedCount: 0,
     lastCitedAt: null,
-    explicit: false,
+    explicit: index < explicitCount,
     supersededBy: null,
     createdAt: `2026-11-01T00:00:${String(index % 60).padStart(2, "0")}.000Z`,
     updatedAt: `2026-11-01T00:00:${String(index % 60).padStart(2, "0")}.000Z`,
@@ -60,12 +61,12 @@ interface Spies {
   readonly calls: Array<unknown>;
 }
 
-const layerFor = (count: number, spies: Spies) =>
+const layerFor = (count: number, spies: Spies, explicitCount = 0) =>
   BotNoteMerge.layer.pipe(
     Layer.provide(
       Layer.mock(BotService.BotService)({
         listAllBots: () => Effect.succeed([bot]),
-        snapshotForBot: () => Effect.succeed({ notes: notes(count) } as never),
+        snapshotForBot: () => Effect.succeed({ notes: notes(count, explicitCount) } as never),
         applyNoteMerges: (_botId, input) => {
           spies.merged.push(
             ...input.map((entry) => ({ text: entry.text, noteIds: entry.noteIds })),
@@ -110,4 +111,21 @@ it.effect("leaves a bot below the note threshold alone", () => {
     assert.strictEqual(spies.calls.length, 0);
     assert.strictEqual(spies.merged.length, 0);
   }).pipe(Effect.provide(layerFor(BotNoteMerge.MERGE_MIN_NOTES - 1, spies)));
+});
+
+it.effect("never sends the user's own rules, and moves to the next notes each day", () => {
+  const spies: Spies = { merged: [], calls: [] };
+  const sentIds = (call: unknown) =>
+    (call as TextGeneration.NoteMergeGenerationInput).notes.map((note) => note.noteId);
+  return Effect.gen(function* () {
+    const merge = yield* BotNoteMerge.BotNoteMerge;
+    yield* merge.sweep();
+    yield* TestClock.adjust("25 hours");
+    yield* merge.sweep();
+    assert.strictEqual(spies.calls.length, 2);
+    const [first, second] = spies.calls.map(sentIds);
+    assert.ok(!first!.includes("note:0") && !first!.includes("note:1"));
+    assert.strictEqual(first![0], "note:2");
+    assert.strictEqual(second![0], "note:42");
+  }).pipe(Effect.provide(layerFor(BotNoteMerge.MERGE_MIN_NOTES, spies, 2)));
 });

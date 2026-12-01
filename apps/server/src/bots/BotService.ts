@@ -473,11 +473,12 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     const same = (yield* db(store.listNotes(bot.id))).find((note) => noteKey(note.text) === key);
     if (same !== undefined) {
       if (input.askId !== undefined) yield* linkAsk(input.askId, same.id);
-      if (input.explicit !== true || same.explicit) return same;
-      // The user restating a rule the bot saved on its own makes it theirs.
-      const upgraded: BotNote = { ...same, explicit: true };
-      yield* db(store.upsertNote(upgraded));
-      return upgraded;
+      // Restating a rule brings a merged-away note back, and the user restating it makes it theirs.
+      const explicit = same.explicit || input.explicit === true;
+      if (explicit === same.explicit && same.supersededBy === null) return same;
+      const restated: BotNote = { ...same, explicit, supersededBy: null };
+      yield* db(store.upsertNote(restated));
+      return restated;
     }
     const at = DateTime.formatIso(yield* DateTime.now);
     const note: BotNote = {
@@ -1396,7 +1397,9 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
           const group = merge.noteIds
             .map((noteId) => byId.get(noteId))
             .filter((note): note is BotNote => note !== undefined)
-            .filter((note) => note.supersededBy === null && !claimed.has(note.id));
+            .filter(
+              (note) => note.supersededBy === null && !note.explicit && !claimed.has(note.id),
+            );
           if (group.length < 2) continue;
           const text = merge.text.trim().slice(0, NOTE_MAX_CHARS);
           if (text === "") continue;
@@ -1415,7 +1418,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
             sourceJobId: null,
             citedCount: group.reduce((sum, entry) => sum + entry.citedCount, 0),
             lastCitedAt,
-            explicit: group.some((entry) => entry.explicit),
+            explicit: false,
             supersededBy: null,
             createdAt: at,
             updatedAt: at,

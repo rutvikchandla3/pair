@@ -100,6 +100,9 @@ describe("selectBriefNotes", () => {
     expect(selected.shown.map((entry) => entry.noteId)).toEqual(["note:keeper"]);
     expect(selected.omittedNotes).toEqual([]);
     expect(selected.moreNotes).toBe(0);
+    // Forgetting the merged note undoes the merge.
+    const orphan = selectBriefNotes({ notes: [merged], nowIso: now });
+    expect(orphan.shown.map((entry) => entry.noteId)).toEqual(["note:merged"]);
   });
 
   it("caps each omitted note's text to its opening words", () => {

@@ -26,6 +26,15 @@ export const noteIsStale = (note: BotNote, nowMs: number): boolean =>
   note.lastCitedAt === null &&
   nowMs - Date.parse(note.updatedAt) > NOTE_BRIEF_TTL_MS;
 
+/**
+ * Notes not merged away. A note whose merged note was forgotten counts again, so forgetting a
+ * merge undoes it.
+ */
+export const activeNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> => {
+  const ids = new Set(notes.map((note) => note.id));
+  return notes.filter((note) => note.supersededBy === null || !ids.has(note.supersededBy));
+};
+
 /** Most worth reading first: the user's own rules, then cited, then recently changed. */
 const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =>
   notes.toSorted(
@@ -52,11 +61,9 @@ export const selectBriefNotes = (input: {
   const nowMs = Date.parse(input.nowIso);
   const fresh: Array<BotNote> = [];
   const stale: Array<BotNote> = [];
-  for (const note of input.notes) {
-    // A merged-away note never returns to the brief; it stays in Memory and `bot_recall`.
-    if (note.supersededBy !== null) continue;
+  // A merged-away note leaves the brief; it stays in Memory and `bot_recall`.
+  for (const note of activeNotes(input.notes))
     (noteIsStale(note, nowMs) ? stale : fresh).push(note);
-  }
 
   const shown: Array<{
     noteId: BotNote["id"];
