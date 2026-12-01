@@ -30,5 +30,11 @@ describe("isStatusNoteText", () => {
     expect(
       isStatusNoteText("Start sessions with bot_start_session and an explicit modelSelection."),
     ).toBe(false);
+    // Rules that open with a capitalised word and a number, or mention a clock time later on.
+    expect(isStatusNoteText("Use 2 spaces for indentation.")).toBe(false);
+    expect(isStatusNoteText("Max 3 reviewers per PR.")).toBe(false);
+    expect(isStatusNoteText("Run triage at 15:00 IST every weekday.")).toBe(false);
+    expect(isStatusNoteText("From now on, send the digest at 09:00 IST.")).toBe(false);
+    expect(isStatusNoteText("Never book anything before 10:00 UTC on Dec 24.")).toBe(false);
   });
 });
