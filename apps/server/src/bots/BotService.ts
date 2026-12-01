@@ -62,6 +62,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import type { BotRepositoryError } from "../persistence/Errors.ts";
 import { BotPictures } from "./BotPictures.ts";
+import { NOTE_BRIEF_TEXT_CHARS } from "./botNoteSelection.ts";
 import { BotStore } from "./BotStore.ts";
 import { BotThreads } from "./botThreads.ts";
 
@@ -94,7 +95,7 @@ const WORKER_MODEL: ModelSelection = {
 const notFound = (message: string) => new BotsError({ reason: "not-found", message });
 const invalidRequest = (message: string) => new BotsError({ reason: "invalid-request", message });
 /** A note's longest text from the bot: one short rule, as long as the brief shows it whole. */
-export const NOTE_MAX_CHARS = 300;
+export const NOTE_MAX_CHARS = NOTE_BRIEF_TEXT_CHARS;
 /** Past this many notes the bot is told to merge; a save is never refused for count. */
 export const NOTE_SOFT_LIMIT = 200;
 
@@ -280,6 +281,8 @@ export class BotService extends Context.Service<
         readonly source: string;
         readonly sourceJobId: BotJobId | null;
         readonly askId?: BotAskId;
+        /** True when the user themselves asked for it. */
+        readonly explicit?: boolean;
       },
     ) => Effect.Effect<BotNote, BotsError>;
     readonly citeNote: (noteId: BotNoteId) => Effect.Effect<BotNote, BotsError>;
@@ -448,13 +451,18 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
       readonly source: string;
       readonly sourceJobId: BotJobId | null;
       readonly askId?: BotAskId;
+      readonly explicit?: boolean;
     },
   ) {
     const key = noteKey(input.text);
     const same = (yield* db(store.listNotes(bot.id))).find((note) => noteKey(note.text) === key);
     if (same !== undefined) {
       if (input.askId !== undefined) yield* linkAsk(input.askId, same.id);
-      return same;
+      if (input.explicit !== true || same.explicit) return same;
+      // The user restating a rule the bot saved on its own makes it theirs.
+      const upgraded: BotNote = { ...same, explicit: true };
+      yield* db(store.upsertNote(upgraded));
+      return upgraded;
     }
     const at = DateTime.formatIso(yield* DateTime.now);
     const note: BotNote = {
@@ -464,6 +472,8 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
       source: input.source,
       sourceJobId: input.sourceJobId,
       citedCount: 0,
+      lastCitedAt: null,
+      explicit: input.explicit ?? false,
       createdAt: at,
       updatedAt: at,
     };
@@ -1347,6 +1357,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
             ...note,
             // Not `updatedAt`: a citation changes ranking, not the note, so diffs don't resend it.
             citedCount: note.citedCount + 1,
+            lastCitedAt: DateTime.formatIso(yield* DateTime.now),
           };
           yield* db(store.upsertNote(updated));
           yield* touch(bot.ownerId);

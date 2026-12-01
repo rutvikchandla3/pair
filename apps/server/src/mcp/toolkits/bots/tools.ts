@@ -114,7 +114,15 @@ const BriefResult = Schema.Struct({
         citedCount: NonNegativeInt,
       }),
     ),
-    /** Notes left out: unchanged since `since`, or past the brief's size. */
+    /** Notes left out: aged out, unchanged since `since`, or past the brief's size. */
+    omittedNotes: Schema.Array(
+      Schema.Struct({
+        noteId: BotNoteId,
+        /** The note's opening words. */
+        text: Schema.String,
+      }),
+    ),
+    /** How many notes are not in the brief; `omittedNotes` lists the first few. */
     moreNotes: NonNegativeInt,
   }),
   /** Null when `since` is given. */
@@ -360,6 +368,11 @@ const LearnTool = Tool.make("bot_learn", {
     text: Schema.String.check(Schema.isMaxLength(BotService.NOTE_MAX_CHARS)),
     askId: Schema.optional(BotAskId),
     source: Schema.optional(Schema.String),
+    explicit: Schema.optional(
+      Schema.Boolean.annotate({
+        description: "True when the user themselves asked you to remember it.",
+      }),
+    ),
   }),
   success: Schema.Struct({
     noteId: Schema.optional(BotNoteId),

@@ -380,20 +380,32 @@ describe("bots tools", () => {
   it.effect("files dated status text in the timeline instead of memory", () =>
     Effect.gen(function* () {
       const events: Array<unknown> = [];
+      const saved: Array<unknown> = [];
+      const bot = {
+        snapshotForBot: () => Effect.succeed({ asks: [], jobs: [], notes: [] } as never),
+        addEvent: (input: unknown) => {
+          events.push(input);
+          return Effect.succeed({} as never);
+        },
+        addNote: (_botId: unknown, input: unknown) => {
+          saved.push(input);
+          return Effect.succeed({ id: noteId } as never);
+        },
+      };
       const result = yield* callTool(
         "bot_learn",
         { text: "1 Dec 06:34 UTC: Pair Cloud dropped again and was back by 06:34 UTC." },
-        {
-          bot: {
-            snapshotForBot: () => Effect.succeed({ asks: [], jobs: [], notes: [] } as never),
-            addEvent: (input) => {
-              events.push(input);
-              return Effect.succeed({} as never);
-            },
-          },
-        },
+        { bot },
       );
       expect(result).toEqual({ filedAsHistory: true });
+      // A rule the user asked for is saved however it reads.
+      const explicit = yield* callTool(
+        "bot_learn",
+        { text: "1 Dec onwards, give me times in IST.", explicit: true },
+        { bot },
+      );
+      expect(explicit).toEqual({ noteId });
+      expect(saved).toHaveLength(1);
       expect(events).toEqual([
         {
           botId,

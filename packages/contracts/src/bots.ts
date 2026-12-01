@@ -325,6 +325,10 @@ export const BotNote = Schema.Struct({
   sourceJobId: Schema.NullOr(BotJobId),
   /** How many decisions cited it. */
   citedCount: NonNegativeInt,
+  /** The last decision that cited it, or null. Recency signal for the brief's soft TTL. */
+  lastCitedAt: Schema.NullOr(IsoDateTime).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  /** True when the user asked for it ("remember that", "from now on"); never ages out of the brief. */
+  explicit: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
