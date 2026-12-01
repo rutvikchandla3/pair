@@ -48,6 +48,8 @@ const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =
 export const selectBriefNotes = (input: {
   readonly notes: ReadonlyArray<BotNote>;
   readonly nowIso: string;
+  /** Only notes changed at or after this; merges are resolved against every note first. */
+  readonly since?: string | null;
 }): {
   readonly shown: ReadonlyArray<{
     readonly noteId: BotNote["id"];
@@ -62,8 +64,10 @@ export const selectBriefNotes = (input: {
   const fresh: Array<BotNote> = [];
   const stale: Array<BotNote> = [];
   // A merged-away note leaves the brief; it stays in Memory and `bot_recall`.
-  for (const note of activeNotes(input.notes))
+  for (const note of activeNotes(input.notes)) {
+    if (input.since != null && note.updatedAt < input.since) continue;
     (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+  }
 
   const shown: Array<{
     noteId: BotNote["id"];

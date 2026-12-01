@@ -203,10 +203,7 @@ export const composeBrief = (input: BriefInput) => {
     .toSorted((left, right) => (right.finishedAt ?? "").localeCompare(left.finishedAt ?? ""))
     .slice(0, BRIEF_LIMITS.finishedJobs);
 
-  const notes = selectBriefNotes({
-    notes: input.notes.filter((note) => after(note.updatedAt, since)),
-    nowIso: input.now,
-  });
+  const notes = selectBriefNotes({ notes: input.notes, nowIso: input.now, since });
   const openAsks = withinBudget(
     input.asks
       .filter((ask) => ask.status === "open")

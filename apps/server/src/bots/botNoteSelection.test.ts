@@ -100,6 +100,10 @@ describe("selectBriefNotes", () => {
     expect(selected.shown.map((entry) => entry.noteId)).toEqual(["note:keeper"]);
     expect(selected.omittedNotes).toEqual([]);
     expect(selected.moreNotes).toBe(0);
+    // A brief since the merge still knows the original was merged away.
+    const olderKeeper = { ...keeper, updatedAt: "2026-11-30T00:00:00.000Z" };
+    const since = selectBriefNotes({ notes: [merged, olderKeeper], nowIso: now, since: now });
+    expect(since.shown).toEqual([]);
     // Forgetting the merged note undoes the merge.
     const orphan = selectBriefNotes({ notes: [merged], nowIso: now });
     expect(orphan.shown.map((entry) => entry.noteId)).toEqual(["note:merged"]);
