@@ -465,12 +465,9 @@ function threadTitlePromptSuffix(input: ThreadTitlePromptInput): string {
 
 export interface NoteMergePromptInput {
   notes: ReadonlyArray<{ readonly noteId: string; readonly text: string }>;
-  /** Most notes sent to the model; the rest wait for the next pass. */
-  maxNotes?: number | undefined;
 }
 
 export function buildNoteMergePrompt(input: NoteMergePromptInput) {
-  const notes = input.notes.slice(0, input.maxNotes ?? 60);
   const prompt = [
     "You tidy an agent's memory of durable rules.",
     "Group only notes that state the same rule: duplicates or earlier versions of one rule. Leave unrelated notes alone, and never group a one-off status log with a rule.",
@@ -478,7 +475,7 @@ export function buildNoteMergePrompt(input: NoteMergePromptInput) {
     'Return a JSON object: { "merges": [{ "noteIds": ["note:..."], "text": "..." }] }. Return { "merges": [] } when nothing groups.',
     "",
     "Notes:",
-    limitSection(notes.map((note) => `- ${note.noteId}: ${note.text}`).join("\n"), 12_000),
+    limitSection(input.notes.map((note) => `- ${note.noteId}: ${note.text}`).join("\n"), 12_000),
   ].join("\n");
   const outputSchema = Schema.Struct({
     merges: Schema.Array(
