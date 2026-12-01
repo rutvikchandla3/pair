@@ -45,6 +45,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TeamState from "../team/TeamState.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as WorkspaceHostTesting from "../workspaceHost/WorkspaceHostTesting.ts";
 import { lineageTurnNote } from "./LineageAgentNotes.ts";
 import * as BranchLineageServiceLive from "./BranchLineageService.ts";
@@ -129,6 +130,10 @@ const layerCheckpoints = CheckpointService.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
       IdAllocator.layer,
+      Layer.mock(WorkspaceFolders.WorkspaceFolders)({
+        forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
+        submodules: () => Effect.succeed([]),
+      }),
       CheckpointStore.layer.pipe(
         Layer.provide(
           VcsDriverRegistry.layer.pipe(

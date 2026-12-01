@@ -7,10 +7,11 @@ import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect's Digest is effectful; the cookie name stays a plain function.
 import * as NodeCrypto from "node:crypto";
 import * as NodeNet from "node:net";
-import { normalizeHostname } from "@t3tools/shared/hostClassification";
 import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
+
+import { loopbackBindAddress } from "../loopback.ts";
 
 const SESSION_COOKIE_NAME = "t3_session";
 
@@ -50,20 +51,6 @@ export function resolveLegacySessionCookieName(input: {
 }): string | undefined {
   return input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
     ? SESSION_COOKIE_NAME
-    : undefined;
-}
-
-/**
- * The loopback address a server given `host` listens on, or undefined when it may listen beyond
- * this machine. Unset means 127.0.0.1. Only a loopback literal or `localhost` counts: Node listens
- * on every interface for an empty host, and any other name resolves through DNS.
- */
-export function loopbackBindAddress(host: string | undefined): string | undefined {
-  if (host === undefined) return "127.0.0.1";
-  const address = normalizeHostname(host);
-  if (address === "localhost") return "127.0.0.1";
-  return (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1"
-    ? address
     : undefined;
 }
 
@@ -166,12 +153,25 @@ function readRemoteAddressFromSource(source: unknown): string | undefined {
   return normalizeIpAddress(candidate.socket?.remoteAddress ?? candidate.remoteAddress);
 }
 
+const isLoopbackIpAddress = (address: string): boolean =>
+  (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1";
+
+// A loopback peer is a local reverse proxy (Tailscale Serve); trust only the entry it appended.
+function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): string | undefined {
+  const peer = readRemoteAddressFromSource(request.source);
+  if (!peer || !isLoopbackIpAddress(peer)) {
+    return peer;
+  }
+  const forwarded = normalizeIpAddress(request.headers["x-forwarded-for"]?.split(",").at(-1));
+  return forwarded && NodeNet.isIP(forwarded) !== 0 ? forwarded : peer;
+}
+
 export function deriveAuthClientMetadata(input: {
   readonly request: HttpServerRequest.HttpServerRequest;
   readonly presented?: AuthClientPresentationMetadata;
 }): AuthClientMetadata {
   const userAgent = normalizeNonEmptyString(input.request.headers["user-agent"]);
-  const ipAddress = readRemoteAddressFromSource(input.request.source);
+  const ipAddress = resolveClientIpAddress(input.request);
   const os = input.presented?.os ?? inferOs(userAgent);
   const browser = inferBrowser(userAgent);
   return {

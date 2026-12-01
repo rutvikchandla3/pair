@@ -24,7 +24,7 @@ import * as Schema from "effect/Schema";
 
 import * as NetService from "@t3tools/shared/Net";
 
-import { loopbackBindAddress } from "../auth/utils.ts";
+import { loopbackBindAddress } from "../loopback.ts";
 
 type PolicyDocument = { readonly document: ManagedPolicyDocument | undefined };
 

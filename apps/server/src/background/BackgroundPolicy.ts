@@ -1,11 +1,8 @@
 import {
-  type AuthSessionId,
   type BackgroundPolicySnapshot,
   type BackgroundScope,
   type ClientActivityLease,
-  type ClientActivityReportInput,
   type HostPowerSnapshot,
-  type RpcClientId,
 } from "@t3tools/contracts";
 import {
   getBackgroundActivityPresetSettings,
@@ -13,31 +10,15 @@ import {
   type ResolvedBackgroundActivitySettings,
 } from "@t3tools/shared/backgroundActivitySettings";
 import * as DateTime from "effect/DateTime";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 
 import * as ServerSettings from "../serverSettings.ts";
+import { BackgroundPolicy } from "./BackgroundPolicyService.ts";
 import * as HostPowerMonitor from "./HostPowerMonitor.ts";
 
-export class BackgroundPolicy extends Context.Service<
-  BackgroundPolicy,
-  {
-    readonly reportClientActivity: (
-      sessionId: AuthSessionId,
-      rpcClientId: RpcClientId,
-      input: ClientActivityReportInput,
-    ) => Effect.Effect<void>;
-    readonly removeRpcClient: (
-      sessionId: AuthSessionId,
-      rpcClientId: RpcClientId,
-    ) => Effect.Effect<void>;
-    readonly snapshot: Effect.Effect<BackgroundPolicySnapshot>;
-    readonly shouldRunScopeWork: (scope: BackgroundScope) => Effect.Effect<boolean>;
-    readonly shouldRunOpportunisticWork: Effect.Effect<boolean>;
-  }
->()("t3/background/BackgroundPolicy") {}
+export { BackgroundPolicy };
 
 const DEFAULT_LEASE_TTL_MS = 45_000;
 const MAX_LEASE_TTL_MS = 120_000;

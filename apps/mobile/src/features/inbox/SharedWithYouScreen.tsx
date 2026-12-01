@@ -8,8 +8,9 @@ import {
   type SharedWithYouItem,
   type Space,
 } from "@t3tools/contracts";
+import { LegendList } from "@legendapp/list/react-native";
 import { useRef, useState } from "react";
-import { FlatList, Pressable, type TextInputInstance, View } from "react-native";
+import { Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MemberAvatar } from "../../components/MemberAvatar";
@@ -19,6 +20,7 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
 import { Menu } from "../../components/ui/Menu";
 import { SearchField } from "../../components/ui/SearchField";
+import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { cn } from "../../lib/cn";
 import { relativeTime } from "../../lib/time";
 import { useThreadShell } from "../../state/entities";
@@ -86,7 +88,9 @@ export function SharedWithYouScreen(props: StaticScreenProps<Params>) {
           onChangeText={setSearch}
         />
       </View>
-      <FlatList
+      <LegendList
+        renderScrollComponent={NativeScrollView}
+        extraData={{ environmentId, spaceById, presence, memberOf }}
         data={rows}
         keyExtractor={(row) => row.key}
         keyboardDismissMode="on-drag"

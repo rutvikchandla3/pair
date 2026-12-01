@@ -128,7 +128,7 @@ const TeamImageProposeTool = Tool.make("t3_team_image_propose", {
   success: Schema.Struct({ note: Schema.String }),
 })
   .annotate(Tool.Destructive, false)
-  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWithoutTeamImages);
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClientsWithoutTeamImages);
 
 export const SandboxImageToolkit = Toolkit.make(
   TeamImageReadTool,
