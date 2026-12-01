@@ -8,7 +8,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as CheckpointStore from "../../checkpointing/CheckpointStore.ts";
-import * as BackgroundPolicy from "../../background/BackgroundPolicy.ts";
+import * as BackgroundPolicy from "../../background/BackgroundPolicyService.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as VcsDriverRegistry from "../../vcs/VcsDriverRegistry.ts";

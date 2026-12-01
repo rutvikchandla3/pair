@@ -45,7 +45,7 @@ import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import { resolveProjectFileBackedSetting } from "@t3tools/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
-import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchInterval.ts";
+import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchIntervalReference.ts";
 import { gitConfigEnv, serverGitConfigEnv, unsetInheritedRepositoryEnv } from "./VcsProcess.ts";
 import { makeWorktreeCheckoutCache } from "./worktreeCheckoutCache.ts";
 import { removeLinkedWorktree } from "./worktreeRemoval.ts";
@@ -59,7 +59,8 @@ import {
 } from "../git/remoteRefs.ts";
 import { makeIsServerInternalPath } from "../workspace/serverInternalPaths.ts";
 import * as ServerConfig from "../config.ts";
-import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
+// Not sourceControlDefinitions.ts, which pulls every host driver into the sandbox runner bundle.
+import { builtInSourceControlDefinitions as sourceControlDefinitions } from "@t3tools/source-control-definitions/registry";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** T3's record of the branch, named as on the host, that a branch was cut from. */
