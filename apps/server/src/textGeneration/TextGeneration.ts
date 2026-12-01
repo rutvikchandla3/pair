@@ -32,6 +32,8 @@ export type {
   CommitMessageGenerationResult,
   PrContentGenerationInput,
   PrContentGenerationResult,
+  NoteMergeGenerationInput,
+  NoteMergeGenerationResult,
   ReviewGuideGenerationInput,
   ReviewGuideGenerationResult,
   ThreadTitleGenerationInput,
@@ -47,7 +49,8 @@ type TextGenerationOp =
   | "generatePrContent"
   | "generateBranchName"
   | "generateThreadTitle"
-  | "generateReviewGuide";
+  | "generateReviewGuide"
+  | "generateNoteMerge";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -210,6 +213,15 @@ export const make = Effect.gen(function* () {
         input.cwd,
         (service, modelSelection, cwd) =>
           service.generateReviewGuide({ ...input, modelSelection, cwd }),
+      );
+    }),
+    generateNoteMerge: Effect.fn("TextGeneration.generateNoteMerge")(function (input) {
+      return generate(
+        "generateNoteMerge",
+        input.modelSelection,
+        input.cwd,
+        (textGeneration, modelSelection, cwd) =>
+          textGeneration.generateNoteMerge({ ...input, modelSelection, cwd }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

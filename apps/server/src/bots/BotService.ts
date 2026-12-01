@@ -62,7 +62,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import type { BotRepositoryError } from "../persistence/Errors.ts";
 import { BotPictures } from "./BotPictures.ts";
-import { NOTE_BRIEF_TEXT_CHARS, selectBriefNotes } from "./botNoteSelection.ts";
+import { NOTE_BRIEF_TEXT_CHARS, selectBriefNotes, ttlProtected } from "./botNoteSelection.ts";
 import { BotStore } from "./BotStore.ts";
 import { BotThreads } from "./botThreads.ts";
 
@@ -286,6 +286,14 @@ export class BotService extends Context.Service<
       },
     ) => Effect.Effect<BotNote, BotsError>;
     readonly citeNote: (noteId: BotNoteId) => Effect.Effect<BotNote, BotsError>;
+    /** The merge pass: one merged note per group, its originals kept as `supersededBy`. */
+    readonly applyNoteMerges: (
+      botId: BotId,
+      merges: ReadonlyArray<{
+        readonly text: string;
+        readonly noteIds: ReadonlyArray<BotNoteId>;
+      }>,
+    ) => Effect.Effect<ReadonlyArray<BotNote>, BotsError>;
   }
 >()("t3/bots/BotService") {}
 
@@ -465,11 +473,12 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     const same = (yield* db(store.listNotes(bot.id))).find((note) => noteKey(note.text) === key);
     if (same !== undefined) {
       if (input.askId !== undefined) yield* linkAsk(input.askId, same.id);
-      if (input.explicit !== true || same.explicit) return same;
-      // The user restating a rule the bot saved on its own makes it theirs.
-      const upgraded: BotNote = { ...same, explicit: true };
-      yield* db(store.upsertNote(upgraded));
-      return upgraded;
+      // Restating a rule brings a merged-away note back, and the user restating it makes it theirs.
+      const explicit = same.explicit || input.explicit === true;
+      if (explicit === same.explicit && same.supersededBy === null) return same;
+      const restated: BotNote = { ...same, explicit, supersededBy: null };
+      yield* db(store.upsertNote(restated));
+      return restated;
     }
     const at = DateTime.formatIso(yield* DateTime.now);
     const note: BotNote = {
@@ -481,6 +490,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
       citedCount: 0,
       lastCitedAt: null,
       explicit: input.explicit ?? false,
+      supersededBy: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -1374,6 +1384,67 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     },
   );
 
+  const applyNoteMerges: BotService["Service"]["applyNoteMerges"] = Effect.fn(
+    "BotService.applyNoteMerges",
+  )(function* (botId, merges) {
+    return yield* withLock(
+      Effect.gen(function* () {
+        const bot = yield* loadBot(botId);
+        const byId = new Map((yield* db(store.listNotes(bot.id))).map((note) => [note.id, note]));
+        const claimed = new Set<BotNoteId>();
+        const merged: Array<BotNote> = [];
+        for (const merge of merges) {
+          const group = merge.noteIds
+            .map((noteId) => byId.get(noteId))
+            .filter((note): note is BotNote => note !== undefined)
+            .filter(
+              (note) => note.supersededBy === null && !note.explicit && !claimed.has(note.id),
+            );
+          if (group.length < 2) continue;
+          const text = merge.text.trim().slice(0, NOTE_MAX_CHARS);
+          if (text === "") continue;
+          const times = (pick: (note: BotNote) => string | null) =>
+            group.flatMap((entry) => pick(entry) ?? []).toSorted();
+          const note: BotNote = {
+            id: yield* newNoteId(random),
+            botId: bot.id,
+            text: text as BotNote["text"],
+            source: `Merged from ${group.length} notes`,
+            sourceJobId: null,
+            citedCount: group.reduce((sum, entry) => sum + entry.citedCount, 0),
+            lastCitedAt: times((entry) => entry.lastCitedAt).at(-1) ?? null,
+            explicit: false,
+            supersededBy: null,
+            // The earliest original's createdAt carries a pre-explicit rule's protection over.
+            createdAt: group.some(ttlProtected)
+              ? times((entry) => entry.createdAt)[0]!
+              : DateTime.formatIso(yield* DateTime.now),
+            // A merge changes no rule, so it does not restart the TTL.
+            updatedAt: times((entry) => entry.updatedAt).at(-1)!,
+          };
+          yield* db(store.upsertNote(note));
+          for (const entry of group) {
+            claimed.add(entry.id);
+            yield* db(store.upsertNote({ ...entry, supersededBy: note.id }));
+          }
+          yield* appendEvent(bot, {
+            kind: "info",
+            text: `Merged ${group.length} notes: "${text}"`,
+          });
+          merged.push(note);
+        }
+        if (merged.length > 0) {
+          // The bot's next brief comes whole, so it drops the originals it holds from earlier briefs.
+          yield* db(
+            store.upsertBot({ ...bot, updatedAt: DateTime.formatIso(yield* DateTime.now) }),
+          );
+          yield* touch(bot.ownerId);
+        }
+        return merged;
+      }),
+    );
+  });
+
   // Fill the synchronous thread index from the database.
   for (const bot of yield* db(store.listBots())) {
     if (bot.homeThreadId !== null) BotThreads.setHome(bot.homeThreadId, bot.id);
@@ -1425,6 +1496,7 @@ const make = Effect.fn("BotService.make")(function* (options: { readonly cloudOn
     resolveAsk,
     addNote,
     citeNote,
+    applyNoteMerges,
   });
 });
 

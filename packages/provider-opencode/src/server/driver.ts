@@ -156,6 +156,11 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateReviewGuide(input),
         v2: v2.generateReviewGuide(input),
       }),
+    generateNoteMerge: (input) =>
+      byOpenCodeRuntime(probe.get, {
+        v1: v1.generateNoteMerge(input),
+        v2: v2.generateNoteMerge(input),
+      }),
   };
 }
 

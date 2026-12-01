@@ -54,6 +54,7 @@ const note = (id: string, text: string): BotNote => ({
   citedCount: 0,
   lastCitedAt: null,
   explicit: false,
+  supersededBy: null,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-01T00:00:00.000Z",
 });

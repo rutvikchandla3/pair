@@ -28,6 +28,7 @@ import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
+  buildNoteMergePrompt,
   buildThreadTitlePrompt,
 } from "@t3tools/provider-core/server/textGenerationPrompts";
 import {
@@ -350,11 +351,21 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
   });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const generateNoteMerge: ProviderTextGeneration["generateNoteMerge"] = Effect.fn(
+    "MuseTextGeneration.generateNoteMerge",
+  )(function* (input) {
+    return yield* runMuseJson({
+      operation: "generateNoteMerge",
+      ...buildNoteMergePrompt({ notes: input.notes }),
+      modelSelection: input.modelSelection,
+    });
+  });
   return {
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
     generateThreadTitle,
     generateReviewGuide,
+    generateNoteMerge,
   } satisfies ProviderTextGeneration;
 });

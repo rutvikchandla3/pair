@@ -25,7 +25,7 @@ const clip = (text: string, limit: number): string =>
   text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 
 /** Never ages out: the user's own rule, or a rule saved before `explicit` existed. */
-const ttlProtected = (note: BotNote): boolean =>
+export const ttlProtected = (note: BotNote): boolean =>
   note.explicit || (note.createdAt < LEGACY_CUTOFF && !isStatusNoteText(note.text));
 
 /**
@@ -41,6 +41,15 @@ export const noteIsStale = (note: BotNote, nowMs: number): boolean => {
   return nowMs - lastUsed > NOTE_BRIEF_TTL_MS;
 };
 
+/**
+ * Notes not merged away. A note whose merged note was forgotten counts again, so forgetting a
+ * merge undoes it.
+ */
+export const activeNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> => {
+  const ids = new Set(notes.map((note) => note.id));
+  return notes.filter((note) => note.supersededBy === null || !ids.has(note.supersededBy));
+};
+
 /** Most worth reading first: the user's own rules, then cited, then recently changed. */
 const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =>
   notes.toSorted(
@@ -54,6 +63,8 @@ const rankBriefNotes = (notes: ReadonlyArray<BotNote>): ReadonlyArray<BotNote> =
 export const selectBriefNotes = (input: {
   readonly notes: ReadonlyArray<BotNote>;
   readonly nowIso: string;
+  /** Only notes changed at or after this; merges are resolved against every note first. */
+  readonly since?: string | null;
 }): {
   readonly shown: ReadonlyArray<{
     readonly noteId: BotNote["id"];
@@ -67,7 +78,11 @@ export const selectBriefNotes = (input: {
   const nowMs = Date.parse(input.nowIso);
   const fresh: Array<BotNote> = [];
   const stale: Array<BotNote> = [];
-  for (const note of input.notes) (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+  // A merged-away note leaves the brief; it stays in Memory and `bot_recall`.
+  for (const note of activeNotes(input.notes)) {
+    if (input.since != null && note.updatedAt < input.since) continue;
+    (noteIsStale(note, nowMs) ? stale : fresh).push(note);
+  }
 
   const shown: Array<{
     noteId: BotNote["id"];

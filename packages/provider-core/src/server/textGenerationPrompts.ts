@@ -463,6 +463,31 @@ function threadTitlePromptSuffix(input: ThreadTitlePromptInput): string {
   return suffix;
 }
 
+export interface NoteMergePromptInput {
+  notes: ReadonlyArray<{ readonly noteId: string; readonly text: string }>;
+}
+
+export function buildNoteMergePrompt(input: NoteMergePromptInput) {
+  const prompt = [
+    "You tidy an agent's memory of durable rules.",
+    "Group only notes that state the same rule: duplicates or earlier versions of one rule. Leave unrelated notes alone, and never group a one-off status log with a rule.",
+    "For each group of two or more, write one short canonical rule that keeps every instruction the notes carried, at most 300 characters.",
+    'Return a JSON object: { "merges": [{ "noteIds": ["note:..."], "text": "..." }] }. Return { "merges": [] } when nothing groups.',
+    "",
+    "Notes:",
+    limitSection(input.notes.map((note) => `- ${note.noteId}: ${note.text}`).join("\n"), 12_000),
+  ].join("\n");
+  const outputSchema = Schema.Struct({
+    merges: Schema.Array(
+      Schema.Struct({
+        noteIds: Schema.Array(Schema.String),
+        text: Schema.String,
+      }),
+    ),
+  });
+  return { prompt, outputSchema };
+}
+
 export function buildThreadTitlePrompt(input: ThreadTitlePromptInput) {
   let prompt: string;
   if (input.previousTitle === undefined) {
