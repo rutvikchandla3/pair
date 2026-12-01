@@ -356,7 +356,6 @@ it.effect("a lineage step's turn base keeps its files out of the next turn and o
           Layer.provide(
             Layer.mergeAll(
               IdAllocator.layer,
-              layerNoTrackedFolders,
               CheckpointStore.layer.pipe(
                 Layer.provide(
                   VcsDriverRegistry.layer.pipe(
@@ -368,6 +367,7 @@ it.effect("a lineage step's turn base keeps its files out of the next turn and o
               ),
             ),
           ),
+          Layer.provide(layerNoTrackedFolders),
           Layer.provide(WorkspaceHostTesting.layerFromContext),
           Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
         ),

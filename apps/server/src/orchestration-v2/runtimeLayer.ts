@@ -553,10 +553,10 @@ export const layerProduction = Layer.mergeAll(
         layerContextExportsProvided,
         layerCheckpointServiceProvided,
         layerThreadManagementProvided,
-        layerProjectService,
         ProjectionStore.layer,
       ),
     ),
+    Layer.provide(layerProjectService),
   ),
   layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(

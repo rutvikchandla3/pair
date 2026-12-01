@@ -26,7 +26,6 @@ import * as Mcp from "./OrchestratorMcpService.ts";
 
 const dependencies = Layer.mergeAll(
   NodeCrypto.layer,
-  NodeServices.layer,
   Sqlite.layerMemory,
   ServerSettings.layerTest(),
   ManagedPolicy.layerTest(),
@@ -72,7 +71,10 @@ const fixture = Effect.gen(function* () {
   return { schedules, id: task.id };
 });
 
-const layer = Schedules.layer.pipe(Layer.provideMerge(dependencies));
+const layer = Schedules.layer.pipe(
+  Layer.provideMerge(dependencies),
+  Layer.provideMerge(NodeServices.layer),
+);
 
 it.effect("an MCP edit cannot recreate a concurrently deleted schedule", () =>
   Effect.gen(function* () {
@@ -91,5 +93,5 @@ it.effect("an MCP edit cannot recreate a concurrently deleted schedule", () =>
     );
     expect((yield* schedules.list()).tasks).toEqual([]);
     expect(result._tag).toBe("Failure");
-  }).pipe(Effect.provide(layer), Effect.provide(NodeServices.layer)),
+  }).pipe(Effect.provide(layer)),
 );
